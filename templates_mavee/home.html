@@ -1,0 +1,629 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Mavee Foods | Premium Baking Mixes & Dessert Making Supplies{% endblock %}
+
+{% block content %}
+<!-- Video Hero Section -->
+<section class="video-hero">
+    <div class="video-hero-container">
+        <video class="hero-video" autoplay muted loop playsinline>
+            <source src="{{ url_for('static', filename='videos/Mavee_s_Bakery_Product_Animation.mp4') }}" type="video/mp4">
+            <source src="{{ url_for('static', filename='videos/Animated_Cake_Making_Video.mp4') }}" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+        <div class="video-overlay"></div>
+        <div class="video-hero-content">
+            <p class="hero-eyebrow">Premium Baking Essentials</p>
+            <h1>Endless Flavors. Unforgettable Bakes.</h1>
+            <p class="hero-subtext">
+                Professional-grade dust powders, cake premixes, mousse concentrates, and dessert making supplies.
+                Create stunning cakes and desserts in minutes with our premium mixes.
+            </p>
+            <div class="hero-actions">
+                <a href="{{ url_for('product_list') }}" class="btn-primary">Shop Now</a>
+                <a href="{{ url_for('product_list') }}?search=dust" class="btn-secondary">Dust Powders</a>
+            </div>
+        </div>
+    </div>
+    <div class="floating-cake-icons">
+        <span class="cake-icon pink"><i class="fas fa-birthday-cake"></i></span>
+        <span class="cake-icon gold"><i class="fas fa-cookie-bite"></i></span>
+        <span class="cake-icon blush"><i class="fas fa-ice-cream"></i></span>
+        <span class="cake-icon mint"><i class="fas fa-candy-cane"></i></span>
+    </div>
+</section>
+
+<!-- Hero Product Carousel with Real Images -->
+{% if hero_products %}
+<section class="hero-carousel-section">
+    <div class="container">
+        <div class="section-header">
+            <p class="eyebrow">Featured Collection</p>
+            <h2>Premium Baking Products</h2>
+        </div>
+        <div class="hero-carousel" id="heroCarousel">
+            {% for product in hero_products %}
+            <div class="hero-carousel-slide {% if loop.first %}active{% endif %}">
+                <div class="hero-slide-content-wrapper">
+                    <div class="hero-slide-image">
+                        {% if product.main_image %}
+                        <img src="{{ product.main_image }}" alt="{{ product.title }}" loading="lazy"
+                             onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'image-placeholder\'><i class=\'fas fa-image\'></i></div>';">
+                        {% else %}
+                        <div class="image-placeholder">
+                            <i class="fas fa-image"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="hero-slide-info">
+                        <h3>{{ product.title }}</h3>
+                        <p class="product-category">{{ product.category.split(' > ')[-1] if product.category else "Baking Supply" }}</p>
+                        <a href="{{ url_for('product_detail', sku=product.sku) }}" class="btn-primary">View Product</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="carousel-indicators">
+            {% for product in hero_products %}
+            <button class="carousel-dot {% if loop.first %}active{% endif %}" data-slide="{{ loop.index0 }}"></button>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Premium Baking Powder Video -->
+<section class="premium-video container">
+    <div class="premium-video-content">
+        <div class="premium-video-copy">
+            <p class="eyebrow">Premium Baking Powder</p>
+            <h2>See the dust powder glaze in action</h2>
+            <p>Use this premium dust powder to achieve mirror-finish results in just 5 minutes. Add two scoops, whip,
+                and pour for instant shine on cakes, pastries, and plated desserts.</p>
+            <ul>
+                <li>Ready in minutes</li>
+                <li>High pigment metallic finish</li>
+                <li>Stable for transport</li>
+            </ul>
+        </div>
+        <div class="premium-video-player">
+            <video autoplay muted loop playsinline poster="{{ url_for('static', filename='videos/f13d7625-c224-46c7-a5c3-077cdf329a3a.__CR0,0,4042,2500_PT0_SX970_V1___.jpg') }}">
+                <source src="{{ url_for('static', filename='videos/Animated_Cake_Making_Video.mp4') }}" type="video/mp4">
+                <source src="{{ url_for('static', filename='videos/Mavee_s_Bakery_Product_Animation.mp4') }}" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </div>
+</section>
+
+<!-- Use Case Section with Quick Results -->
+<section class="use-case-section container">
+    <div class="use-case-grid">
+        <article class="use-case-card">
+            <div class="use-case-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <h3>Ready in 5 Minutes</h3>
+            <p>Our premium cake premixes and dust powders deliver professional results in just 5 minutes. No complex recipes needed—just mix, bake, and decorate.</p>
+            <div class="use-case-animation">
+                <div class="timer-animation">
+                    <span class="timer-number">5</span>
+                    <span class="timer-label">min</span>
+                </div>
+            </div>
+        </article>
+        <article class="use-case-card">
+            <div class="use-case-icon">
+                <i class="fas fa-star"></i>
+            </div>
+            <h3>Professional Quality</h3>
+            <p>High-pigment dust powders create stunning metallic, velvet, and mirror finishes. Perfect for patisserie-grade desserts and show-stopping cakes.</p>
+            <div class="use-case-animation">
+                <div class="sparkle-animation">
+                    <i class="fas fa-sparkles"></i>
+                </div>
+            </div>
+        </article>
+        <article class="use-case-card">
+            <div class="use-case-icon">
+                <i class="fas fa-layer-group"></i>
+            </div>
+            <h3>Easy Layering</h3>
+            <p>Mousse concentrates and whipped cream stabilizers help you create perfect layers every time. Achieve bakery-quality texture with minimal effort.</p>
+            <div class="use-case-animation">
+                <div class="layer-animation">
+                    <div class="layer"></div>
+                    <div class="layer"></div>
+                    <div class="layer"></div>
+                </div>
+            </div>
+        </article>
+        <article class="use-case-card">
+            <div class="use-case-icon">
+                <i class="fas fa-palette"></i>
+            </div>
+            <h3>Endless Colors</h3>
+            <p>Dust powders in vibrant colors and finishes. From metallic golds to velvet purples, create any look you imagine for your desserts.</p>
+            <div class="use-case-animation">
+                <div class="color-animation">
+                    <span class="color-dot" style="background: #FFD700;"></span>
+                    <span class="color-dot" style="background: #E91E63;"></span>
+                    <span class="color-dot" style="background: #9C27B0;"></span>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+
+<!-- New Arrivals Slider with Real Products -->
+{% if featured_products %}
+{% set new_arrivals = featured_products[:8] %}
+<section class="new-arrivals-slider container">
+    <div class="slider-heading">
+        <div>
+            <p class="eyebrow">New Arrivals</p>
+            <h2>Latest Baking Supplies & Mixes</h2>
+        </div>
+        <div class="slider-controls">
+            <button class="slider-control" data-target="newArrivalsTrack" data-direction="prev"><i class="fas fa-arrow-left"></i></button>
+            <button class="slider-control" data-target="newArrivalsTrack" data-direction="next"><i class="fas fa-arrow-right"></i></button>
+        </div>
+    </div>
+    <div class="new-arrivals-track" id="newArrivalsTrack">
+        {% for product in new_arrivals %}
+        <article class="arrival-card">
+            <a href="{{ url_for('product_detail', sku=product.sku) }}">
+                <div class="arrival-media">
+                    {% if product.main_image %}
+                    <img src="{{ product.main_image }}" alt="{{ product.title }}" loading="lazy"
+                         onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'image-placeholder\'><i class=\'fas fa-image\'></i></div>';">
+                    {% else %}
+                    <div class="image-placeholder">
+                        <i class="fas fa-image"></i>
+                    </div>
+                    {% endif %}
+                    {% if loop.index <= 2 %}
+                    <span class="arrival-chip chip-new">New Arrival</span>
+                    {% elif loop.index <= 4 %}
+                    <span class="arrival-chip chip-chef">Chef's Choice</span>
+                    {% elif loop.index == 5 %}
+                    <span class="arrival-chip chip-bestseller">Bestseller</span>
+                    {% endif %}
+                </div>
+                <div class="arrival-meta">
+                    <h3>{{ product.title }}</h3>
+                    <p>{{ product.category.split(' > ')[-1] if product.category else "Baking Supply" }}</p>
+                    <div class="arrival-price">
+                        {% if product.sp %}
+                        <span>₹{{ "%.0f"|format(product.sp) }}</span>
+                        {% elif product.mrp %}
+                        <span>₹{{ "%.0f"|format(product.mrp) }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Banner Slider with Real Product Images -->
+{% if hero_products %}
+<section class="banner-slider" id="bannerSlider">
+    {% for product in hero_products[:3] %}
+    <div class="banner-slide {% if loop.first %}active{% endif %}">
+        <div class="banner-copy">
+            <p class="eyebrow">{{ product.category.split(' > ')[-1] if product.category else "Premium Product" }}</p>
+            <h2>{{ product.title }}</h2>
+            <p>Professional-grade baking supplies for creating stunning desserts. Perfect for home bakers and professional patisseries.</p>
+            <a href="{{ url_for('product_detail', sku=product.sku) }}" class="btn-primary">Shop Now</a>
+        </div>
+        <div class="banner-visual" {% if product.main_image %}style="background-image: url('{{ product.main_image }}');"{% endif %}>
+            {% if not product.main_image %}
+            <div class="banner-placeholder">
+                <i class="fas fa-image"></i>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</section>
+{% endif %}
+
+<!-- Product Categories Info Cards -->
+<section class="label-badges container">
+    <article class="label-card">
+        <span class="label-title">Dust Powders</span>
+        <p>High-pigment metallic, velvet, and mirror finish powders. Use our dust powders to achieve professional patisserie-grade finishes in just minutes.</p>
+    </article>
+    <article class="label-card">
+        <span class="label-title">Cake Premix</span>
+        <p>Ready-to-use cake mixes for perfect sponges every time. Get bakery-quality results in 5 minutes with our premium premixes.</p>
+    </article>
+    <article class="label-card">
+        <span class="label-title">Mousse Concentrates</span>
+        <p>Stabilized mousse and glaze kits with precise formulations. Create smooth, professional layers with minimal effort.</p>
+    </article>
+    <article class="label-card">
+        <span class="label-title">Decor Supplies</span>
+        <p>Complete range of decorating tools, colors, and accessories. Everything you need to finish your desserts like a pro.</p>
+    </article>
+</section>
+
+<!-- Featured Products Grid -->
+<div class="container">
+    {% if featured_products %}
+    <section class="category-section elevated-section">
+        <h2 class="section-title">Featured Products</h2>
+        <div class="products-grid cinematic-grid">
+            {% for product in featured_products %}
+            <div class="product-card sparkle-card">
+                <a href="{{ url_for('product_detail', sku=product.sku) }}" class="product-link">
+                    <div class="product-image-wrapper frosting-glow">
+                        {% if product.main_image %}
+                        <img src="{{ product.main_image }}" 
+                             alt="{{ product.title }}" 
+                             class="product-image"
+                             loading="lazy"
+                             onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'image-placeholder\'><i class=\'fas fa-image\'></i></div>'; ">
+                        {% else %}
+                        <div class="image-placeholder">
+                            <i class="fas fa-image"></i>
+                        </div>
+                        {% endif %}
+                        
+                        {% if product.mrp and product.sp and product.mrp > product.sp %}
+                        <span class="badge-offer">
+                            {{ ((product.mrp - product.sp) / product.mrp * 100)|round }}% OFF
+                        </span>
+                        {% endif %}
+                        {% if loop.index <= 3 %}
+                        <span class="badge-label">{{ loop.cycle("Bestseller","Chef's Special","Crowd Favorite") }}</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="product-info">
+                        {% if product.brand %}
+                        <div class="product-brand">{{ product.brand }}</div>
+                        {% endif %}
+                        
+                        <h3 class="product-title">{{ product.title }}</h3>
+                        
+                        {% if product.category %}
+                        <div class="product-category">{{ product.category.split(' > ')[-1] }}</div>
+                        {% endif %}
+                        
+                        <div class="product-price">
+                            {% if product.mrp and product.sp and product.mrp > product.sp %}
+                            <span class="price-mrp">₹{{ "%.0f"|format(product.mrp) }}</span>
+                            <span class="price-sp">₹{{ "%.0f"|format(product.sp) }}</span>
+                            <span class="price-discount">{{ ((product.mrp - product.sp) / product.mrp * 100)|round }}% off</span>
+                            {% elif product.sp %}
+                            <span class="price-sp">₹{{ "%.0f"|format(product.sp) }}</span>
+                            {% elif product.mrp %}
+                            <span class="price-sp">₹{{ "%.0f"|format(product.mrp) }}</span>
+                            {% endif %}
+                        </div>
+                        
+                        <a href="{{ url_for('product_detail', sku=product.sku) }}" class="btn-primary">
+                            Order Now
+                        </a>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+    
+    {% if community_creations %}
+    <section class="community-creations">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">Upload & Win</p>
+                <h2 class="section-title">Bakers' Spotlight</h2>
+            </div>
+            <a href="{{ url_for('user_profile') }}" class="btn-secondary ghost-btn">
+                Upload your reel
+            </a>
+        </div>
+        <div class="community-scroll">
+            {% for creation in community_creations %}
+            {% set embed_url = creation.url %}
+            {% if creation.platform == 'youtube' %}
+                {% if 'watch?v=' in creation.url %}
+                    {% set embed_url = creation.url|replace('watch?v=', 'embed/') %}
+                {% elif 'youtu.be/' in creation.url %}
+                    {% set embed_url = creation.url|replace('youtu.be/', 'www.youtube.com/embed/') %}
+                {% elif 'shorts/' in creation.url %}
+                    {% set embed_url = creation.url|replace('shorts/', 'embed/') %}
+                {% endif %}
+            {% elif creation.platform == 'instagram' %}
+                {% if creation.url.endswith('/embed') %}
+                    {% set embed_url = creation.url %}
+                {% elif creation.url.endswith('/') %}
+                    {% set embed_url = creation.url ~ 'embed' %}
+                {% else %}
+                    {% set embed_url = creation.url ~ '/embed' %}
+                {% endif %}
+            {% endif %}
+            <article class="community-card platform-{{ creation.platform }}">
+                <div class="platform-badge">
+                    {% if creation.platform == 'instagram' %}
+                    <i class="fab fa-instagram"></i> Instagram Reel
+                    {% else %}
+                    <i class="fab fa-youtube"></i> YouTube Short
+                    {% endif %}
+                </div>
+                <div class="community-player">
+                    {% if creation.platform == 'instagram' %}
+                    <iframe src="{{ embed_url }}" allowtransparency="true" allowfullscreen scrolling="no"></iframe>
+                    {% else %}
+                    <iframe src="{{ embed_url }}" title="Community upload" frameborder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen></iframe>
+                    {% endif %}
+                </div>
+                <p class="community-caption">
+                    {{ creation.caption or 'Community reel submission' }}
+                </p>
+                <a href="{{ creation.url }}" target="_blank" rel="noopener" class="community-link">
+                    Watch on {{ creation.platform|title }} <i class="fas fa-arrow-up-right-from-square"></i>
+                </a>
+                <div class="community-meta">
+                    <span>By {{ creation.username or 'Baker' }}</span>
+                    <span class="status-chip">{{ creation.status|title }}</span>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        <p class="community-note">
+            Share your frosting stories and tag @MaveeFoods to unlock exclusive vouchers for your next bake.
+        </p>
+    </section>
+    {% endif %}
+    
+    {% if categories_data %}
+        {% for category_name, category_products in categories_data.items() %}
+        <section class="category-section elevated-section">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">Category Collection</p>
+                    <h2 class="section-title">{{ category_name }}</h2>
+                </div>
+                <a href="{{ url_for('product_list') }}?category={{ category_name|urlencode }}" class="btn-secondary ghost-btn">
+                    View All {{ category_name.split(' > ')[-1] }}
+                </a>
+            </div>
+            <div class="products-grid cinematic-grid">
+                {% for product in category_products %}
+                <div class="product-card sparkle-card">
+                    <a href="{{ url_for('product_detail', sku=product.sku) }}" class="product-link">
+                        <div class="product-image-wrapper frosting-glow">
+                            {% if product.main_image %}
+                            <img src="{{ product.main_image }}" 
+                                 alt="{{ product.title }}" 
+                                 class="product-image"
+                                 loading="lazy"
+                                 onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'image-placeholder\'><i class=\'fas fa-image\'></i></div>'; ">
+                            {% else %}
+                            <div class="image-placeholder">
+                                <i class="fas fa-image"></i>
+                            </div>
+                            {% endif %}
+                            
+                            {% if product.mrp and product.sp and product.mrp > product.sp %}
+                            <span class="badge-offer">
+                                {{ ((product.mrp - product.sp) / product.mrp * 100)|round }}% OFF
+                            </span>
+                            {% endif %}
+                            {% if loop.index <= 2 %}
+                            <span class="badge-label subtle">{{ loop.cycle("Chef's Special","Fresh Drop") }}</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="product-info">
+                            {% if product.brand %}
+                            <div class="product-brand">{{ product.brand }}</div>
+                            {% endif %}
+                            
+                            <h3 class="product-title">{{ product.title }}</h3>
+                            
+                            <div class="product-price">
+                                {% if product.mrp and product.sp and product.mrp > product.sp %}
+                                <span class="price-mrp">₹{{ "%.0f"|format(product.mrp) }}</span>
+                                <span class="price-sp">₹{{ "%.0f"|format(product.sp) }}</span>
+                                {% elif product.sp %}
+                                <span class="price-sp">₹{{ "%.0f"|format(product.sp) }}</span>
+                                {% elif product.mrp %}
+                                <span class="price-sp">₹{{ "%.0f"|format(product.mrp) }}</span>
+                                {% endif %}
+                            </div>
+                            
+                            <a href="{{ url_for('product_detail', sku=product.sku) }}" class="btn-primary">
+                                Order Now
+                            </a>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<div class="creamy-launcher" id="creamyLauncher" aria-label="Open Creamy chat">
+    <i class="fas fa-ice-cream"></i>
+    <div class="creamy-label">
+        <small>Chat with</small>
+        <strong>Creamy</strong>
+    </div>
+</div>
+
+<div class="creamy-panel" id="creamyPanel" aria-live="polite">
+    <div class="creamy-header">
+        <div>
+            <p class="creamy-name">Creamy</p>
+            <small>Your dessert guide</small>
+        </div>
+        <button type="button" id="closeCreamy" aria-label="Close Creamy chat">&times;</button>
+    </div>
+    <div class="creamy-messages" id="creamyMessages">
+        <div class="creamy-bubble assistant">
+            👋 Hi! I'm Creamy. Ask me about ingredients or steps for your next dessert.
+        </div>
+    </div>
+    <form class="creamy-form" id="creamyForm">
+        <input type="text" id="creamyInput" placeholder="Ask Creamy..." autocomplete="off" required>
+        <button type="submit" aria-label="Send message">
+            <i class="fas fa-paper-plane"></i>
+        </button>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    (function () {
+        // Hero Carousel
+        const heroCarousel = document.getElementById('heroCarousel');
+        const carouselDots = document.querySelectorAll('.carousel-dot');
+        let currentHeroSlide = 0;
+        
+        if (heroCarousel && carouselDots.length) {
+            const heroSlides = heroCarousel.querySelectorAll('.hero-carousel-slide');
+            
+            function showHeroSlide(index) {
+                heroSlides.forEach((slide, i) => {
+                    slide.classList.toggle('active', i === index);
+                });
+                carouselDots.forEach((dot, i) => {
+                    dot.classList.toggle('active', i === index);
+                });
+            }
+            
+            carouselDots.forEach((dot, index) => {
+                dot.addEventListener('click', () => {
+                    currentHeroSlide = index;
+                    showHeroSlide(currentHeroSlide);
+                });
+            });
+            
+            setInterval(() => {
+                currentHeroSlide = (currentHeroSlide + 1) % heroSlides.length;
+                showHeroSlide(currentHeroSlide);
+            }, 6000);
+        }
+
+        // Banner Slider
+        const bannerSlides = document.querySelectorAll('.banner-slide');
+        if (bannerSlides.length) {
+            let currentBanner = 0;
+            setInterval(() => {
+                bannerSlides[currentBanner].classList.remove('active');
+                currentBanner = (currentBanner + 1) % bannerSlides.length;
+                bannerSlides[currentBanner].classList.add('active');
+            }, 8000);
+        }
+
+        // New Arrivals Slider Controls
+        const sliderButtons = document.querySelectorAll('.slider-control');
+        sliderButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const track = document.getElementById(button.dataset.target);
+                if (!track) return;
+                const direction = button.dataset.direction === 'next' ? 1 : -1;
+                track.scrollBy({
+                    left: direction * (track.clientWidth * 0.8),
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Auto-scroll new arrivals
+        const arrivalsTrack = document.getElementById('newArrivalsTrack');
+        if (arrivalsTrack) {
+            let autoScroll = setInterval(() => {
+                arrivalsTrack.scrollBy({ left: arrivalsTrack.clientWidth * 0.6, behavior: 'smooth' });
+            }, 7000);
+
+            arrivalsTrack.addEventListener('mouseenter', () => clearInterval(autoScroll));
+            arrivalsTrack.addEventListener('mouseleave', () => {
+                autoScroll = setInterval(() => {
+                    arrivalsTrack.scrollBy({ left: arrivalsTrack.clientWidth * 0.6, behavior: 'smooth' });
+                }, 7000);
+            });
+        }
+
+        // Video play/pause on hover (optional enhancement)
+        const heroVideo = document.querySelector('.hero-video');
+        if (heroVideo) {
+            heroVideo.addEventListener('mouseenter', () => {
+                if (heroVideo.paused) {
+                    heroVideo.play();
+                }
+            });
+        }
+    })();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const launcher = document.getElementById('creamyLauncher');
+    const panel = document.getElementById('creamyPanel');
+    const closeBtn = document.getElementById('closeCreamy');
+    const form = document.getElementById('creamyForm');
+    const input = document.getElementById('creamyInput');
+    const messages = document.getElementById('creamyMessages');
+    let isBusy = false;
+    
+    function togglePanel() {
+        panel.classList.toggle('open');
+    }
+    
+    launcher.addEventListener('click', togglePanel);
+    closeBtn.addEventListener('click', togglePanel);
+    
+    function appendMessage(text, sender = 'assistant') {
+        const bubble = document.createElement('div');
+        bubble.className = `creamy-bubble ${sender}`;
+        bubble.textContent = text;
+        messages.appendChild(bubble);
+        messages.scrollTop = messages.scrollHeight;
+    }
+    
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        if (isBusy) return;
+        
+        const userText = input.value.trim();
+        if (!userText) return;
+        
+        appendMessage(userText, 'user');
+        input.value = '';
+        isBusy = true;
+        form.classList.add('sending');
+        
+        try {
+            const response = await fetch('/api/creamy-chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: userText })
+            });
+            const data = await response.json();
+            appendMessage(data.message || 'Creamy is still whisking up an answer. Please try again!');
+        } catch (error) {
+            console.error(error);
+            appendMessage('Oops! I lost my whisk. Try again in a moment?');
+        } finally {
+            isBusy = false;
+            form.classList.remove('sending');
+        }
+    });
+});
+</script>
+{% endblock %}

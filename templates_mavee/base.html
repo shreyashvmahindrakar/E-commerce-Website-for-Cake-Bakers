@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Mavee Foods - Product Catalog{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bakingo_styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Fallback styles if CSS doesn't load */
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #FFF8F0; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .site-header { background: #E91E63; color: white; padding: 12px 0; }
+        .site-footer { background: #333; color: white; padding: 20px 0; text-align: center; margin-top: 40px; }
+        
+        /* Ensure all submit buttons are visible and properly styled */
+        button[type="submit"], 
+        input[type="submit"],
+        .btn-primary[type="submit"],
+        .btn-add[type="submit"],
+        .btn-login[type="submit"] {
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            min-height: 44px !important;
+            min-width: 120px !important;
+            padding: 12px 24px !important;
+            font-size: 16px !important;
+            font-weight: 600 !important;
+            cursor: pointer !important;
+            border: none !important;
+            border-radius: 8px !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15) !important;
+        }
+        
+        button[type="submit"]:hover,
+        input[type="submit"]:hover,
+        .btn-primary[type="submit"]:hover,
+        .btn-add[type="submit"]:hover,
+        .btn-login[type="submit"]:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25) !important;
+        }
+        
+        button[type="submit"]:active,
+        input[type="submit"]:active {
+            transform: translateY(0) !important;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Header / Navbar - Bakingo Style -->
+    <header class="site-header">
+        <div class="container">
+            <div class="header-top">
+                <div class="logo">
+                    <a href="{{ url_for('index') }}">
+                        <i class="fas fa-birthday-cake" style="font-size: 32px;"></i>
+                        <h1>Mavee Foods</h1>
+                    </a>
+                </div>
+                
+                <nav class="main-nav">
+                    <a href="{{ url_for('index') }}" class="nav-link">Home</a>
+                    <a href="{{ url_for('product_list') }}" class="nav-link">Products</a>
+                    <a href="{{ url_for('product_list') }}?category=Cake+%26+Desserts" class="nav-link">Cakes</a>
+                    <a href="{{ url_for('product_list') }}?category=Cake+%26+Desserts" class="nav-link">Desserts</a>
+                    {% if session.get('user_id') %}
+                    <a href="{{ url_for('user_profile') }}" class="nav-link">
+                        <i class="fas fa-user"></i> Profile
+                    </a>
+                    <a href="{{ url_for('policies') }}" class="nav-link">
+                        <i class="fas fa-file-contract"></i> Policy
+                    </a>
+                    <a href="{{ url_for('user_logout') }}" class="nav-link">Logout</a>
+                    <a href="{{ url_for('user_profile') }}#orders" class="cart-icon" title="View orders">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span class="cart-count">0</span>
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('user_login') }}" class="nav-link">Login</a>
+                    <a href="{{ url_for('user_register') }}" class="nav-link">Register</a>
+                    <a href="{{ url_for('user_login', next=url_for('user_profile')) }}" class="cart-icon" title="Login to view cart">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span class="cart-count">0</span>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+            
+            <!-- Search Bar with Category Menu -->
+            <div class="search-section">
+                <form method="GET" action="{{ url_for('product_list') }}" class="search-form">
+                    <div class="search-container">
+                        <!-- Category Dropdown Menu -->
+                        <div class="category-menu-wrapper">
+                            <div class="category-menu-trigger">
+                                <i class="fas fa-th-large"></i>
+                                <span>Categories</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="category-dropdown-menu">
+                                <div class="category-menu-item">
+                                    <a href="{{ url_for('product_list') }}" class="category-link">
+                                        <span>All Categories</span>
+                                    </a>
+                                </div>
+                                {% if hierarchical_categories %}
+                                    {% for main_cat, subcats in hierarchical_categories.items() %}
+                                    <div class="category-menu-item {% if subcats %}has-submenu{% endif %}">
+                                        <a href="{{ url_for('product_list') }}?category={{ main_cat|urlencode }}" class="category-link">
+                                            <span>{{ main_cat }}</span>
+                                            {% if subcats %}<i class="fas fa-chevron-right"></i>{% endif %}
+                                        </a>
+                                        {% if subcats %}
+                                        <div class="subcategory-menu">
+                                            {% for sub_cat, sub_subcats in subcats.items() %}
+                                            <div class="subcategory-item {% if sub_subcats %}has-submenu{% endif %}">
+                                                <a href="{{ url_for('product_list') }}?category={{ (main_cat + ' > ' + sub_cat)|urlencode }}" class="subcategory-link">
+                                                    <span>{{ sub_cat }}</span>
+                                                    {% if sub_subcats %}<i class="fas fa-chevron-right"></i>{% endif %}
+                                                </a>
+                                                {% if sub_subcats %}
+                                                <div class="sub-subcategory-menu">
+                                                    {% for sub_sub_cat in sub_subcats.keys() %}
+                                                    <a href="{{ url_for('product_list') }}?category={{ (main_cat + ' > ' + sub_cat + ' > ' + sub_sub_cat)|urlencode }}" class="sub-subcategory-link">
+                                                        <span>{{ sub_sub_cat }}</span>
+                                                    </a>
+                                                    {% endfor %}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <input type="text" 
+                               name="search" 
+                               id="search-input" 
+                               class="search-input" 
+                               placeholder="Search cakes, desserts..."
+                               value="{{ search_query|default('') }}"
+                               autocomplete="off">
+                        <button type="submit" class="search-button" title="Search">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer - Bakingo Style -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-links">
+                <a href="#">About Us</a>
+                <a href="#">Contact</a>
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms & Conditions</a>
+                <a href="#">Shipping Policy</a>
+                <a href="#">Refund Policy</a>
+            </div>
+            <p style="margin-top: 20px; opacity: 0.8;">&copy; 2025 Mavee Foods. All rights reserved.</p>
+        </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+

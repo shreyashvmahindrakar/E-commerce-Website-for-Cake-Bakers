@@ -1,0 +1,60 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Products Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Products Management</h2>
+    <p>Manage product variations and settings</p>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Product Title</th>
+                <th>Brand</th>
+                <th>Category</th>
+                <th>Price (₹)</th>
+                <th>Variations</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td><strong>{{ product.get('sku', 'N/A') }}</strong></td>
+                <td>{{ product.get('title', 'N/A')[:50] }}{% if product.get('title', '')|length > 50 %}...{% endif %}</td>
+                <td>{{ product.get('brand') or '-' }}</td>
+                <td>{{ product.get('category', '').split(' > ')[-1] if product.get('category') else '-' }}</td>
+                <td>
+                    {% if product.get('sp') %}
+                    ₹{{ "%.0f"|format(product.get('sp')) }}
+                    {% elif product.get('mrp') %}
+                    ₹{{ "%.0f"|format(product.get('mrp')) }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge {% if product.get('variations_count', 0) > 0 %}badge-success{% else %}badge-warning{% endif %}">
+                        {{ product.get('variations_count', 0) }} options
+                    </span>
+                </td>
+                <td>
+                    <a href="{{ url_for('admin_variations', sku=product.get('sku')) }}" class="btn-action btn-primary">
+                        <i class="fas fa-edit"></i> Manage Variations
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="text-center">No products found</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+

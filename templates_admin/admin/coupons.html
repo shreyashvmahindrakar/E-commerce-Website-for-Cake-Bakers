@@ -1,0 +1,89 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Coupon Codes Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Coupon Codes</h2>
+        <p>Create and manage discount coupon codes</p>
+    </div>
+    <a href="{{ url_for('admin_create_coupon') }}" class="btn-action">
+        <i class="fas fa-plus"></i> Create New Coupon
+    </a>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Discount</th>
+                <th>Applies To</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for coupon in coupons %}
+            <tr>
+                <td>
+                    <strong style="font-size: 18px; letter-spacing: 2px; color: var(--primary-color);">
+                        {{ coupon.get('code', 'N/A') }}
+                    </strong>
+                </td>
+                <td>
+                    <span class="badge badge-success">{{ "%.0f"|format(coupon.get('discount_percent', 0)) }}%</span>
+                </td>
+                <td>
+                    {% if coupon.get('applies_to') == 'all' %}
+                    <span class="badge badge-secondary">All Products</span>
+                    {% else %}
+                    <span class="badge badge-warning">Specific Products</span>
+                    <small style="display: block; margin-top: 4px; color: var(--text-light);">
+                        {{ coupon.get('product_skus', '')[:50] }}{% if coupon.get('product_skus', '')|length > 50 %}...{% endif %}
+                    </small>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if coupon.get('for_new_users_only') %}
+                    <span class="badge" style="background: #3b82f6; color: white;">New Users Only</span>
+                    {% else %}
+                    <span class="badge badge-secondary">All Users</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if coupon.get('is_used') %}
+                    <span class="badge badge-warning">Used</span>
+                    {% elif coupon.get('is_active') %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-secondary">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <small>{{ coupon.get('created_at', '')[:10] if coupon.get('created_at') else '-' }}</small>
+                </td>
+                <td>
+                    <form method="POST" action="{{ url_for('admin_delete_coupon') }}" 
+                          style="display: inline;"
+                          onsubmit="return confirm('Delete coupon code {{ coupon.get('code') }}?');">
+                        <input type="hidden" name="code" value="{{ coupon.get('code') }}">
+                        <button type="submit" class="btn-delete">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="text-center">No coupon codes found. Create one to get started!</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+

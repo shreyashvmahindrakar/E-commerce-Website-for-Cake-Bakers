@@ -1,0 +1,173 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Manage Variations - {{ product.title[:30] }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Manage Variations</h2>
+        <p class="product-info">
+            <strong>SKU:</strong> {{ product.get('sku', 'N/A') }} | 
+            <strong>Product:</strong> {{ product.get('title', 'N/A')[:60] }}{% if product.get('title', '')|length > 60 %}...{% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('admin_products') }}" class="btn-back">
+        <i class="fas fa-arrow-left"></i> Back to Products
+    </a>
+</div>
+
+<div class="variations-management">
+    <!-- Add Variation Form -->
+    <div class="card">
+        <h3><i class="fas fa-plus-circle"></i> Add Variation</h3>
+        <form method="POST" action="{{ url_for('admin_add_variation', sku=sku) }}" class="add-variation-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="variation_type">Variation Type *</label>
+                    <select id="variation_type" name="variation_type" required class="form-select">
+                        <option value="">Select Type</option>
+                        <option value="size">Size</option>
+                        <option value="flavor">Flavor</option>
+                        <option value="color">Color</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="variation_value">Value *</label>
+                    <input type="text" id="variation_value" name="variation_value" required 
+                           placeholder="e.g., 2.5 kg, Chocolate, Red" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn-add">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Current Variations -->
+    <div class="variations-list">
+        <!-- Sizes -->
+        <div class="variation-section">
+            <div class="section-header">
+                <h3><i class="fas fa-ruler"></i> Sizes</h3>
+                {% if variations.size %}
+                <form method="POST" action="{{ url_for('admin_clear_variations', sku=sku) }}" style="display: inline;" 
+                      onsubmit="return confirm('Clear all sizes?');">
+                    <input type="hidden" name="variation_type" value="size">
+                    <button type="submit" class="btn-clear">
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            
+            {% if variations.size %}
+            <div class="variation-items">
+                {% for size in variations.size %}
+                <div class="variation-item">
+                    <span class="variation-value">{{ size }}</span>
+                    <form method="POST" action="{{ url_for('admin_delete_variation', sku=sku) }}" style="display: inline;">
+                        <input type="hidden" name="variation_type" value="size">
+                        <input type="hidden" name="variation_value" value="{{ size }}">
+                        <button type="submit" class="btn-delete" onclick="return confirm('Delete this size?');">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="no-variations">No sizes configured</p>
+            {% endif %}
+        </div>
+
+        <!-- Flavors -->
+        <div class="variation-section">
+            <div class="section-header">
+                <h3><i class="fas fa-cookie"></i> Flavors</h3>
+                {% if variations.flavor %}
+                <form method="POST" action="{{ url_for('admin_clear_variations', sku=sku) }}" style="display: inline;"
+                      onsubmit="return confirm('Clear all flavors?');">
+                    <input type="hidden" name="variation_type" value="flavor">
+                    <button type="submit" class="btn-clear">
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            
+            {% if variations.flavor %}
+            <div class="variation-items">
+                {% for flavor in variations.flavor %}
+                <div class="variation-item">
+                    <span class="variation-value">{{ flavor }}</span>
+                    <form method="POST" action="{{ url_for('admin_delete_variation', sku=sku) }}" style="display: inline;">
+                        <input type="hidden" name="variation_type" value="flavor">
+                        <input type="hidden" name="variation_value" value="{{ flavor }}">
+                        <button type="submit" class="btn-delete" onclick="return confirm('Delete this flavor?');">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="no-variations">No flavors configured</p>
+            {% endif %}
+        </div>
+
+        <!-- Colors -->
+        <div class="variation-section">
+            <div class="section-header">
+                <h3><i class="fas fa-palette"></i> Colors</h3>
+                {% if variations.color %}
+                <form method="POST" action="{{ url_for('admin_clear_variations', sku=sku) }}" style="display: inline;"
+                      onsubmit="return confirm('Clear all colors?');">
+                    <input type="hidden" name="variation_type" value="color">
+                    <button type="submit" class="btn-clear">
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            
+            {% if variations.color %}
+            <div class="variation-items">
+                {% for color in variations.color %}
+                <div class="variation-item">
+                    <span class="variation-value">{{ color }}</span>
+                    <form method="POST" action="{{ url_for('admin_delete_variation', sku=sku) }}" style="display: inline;">
+                        <input type="hidden" name="variation_type" value="color">
+                        <input type="hidden" name="variation_value" value="{{ color }}">
+                        <button type="submit" class="btn-delete" onclick="return confirm('Delete this color?');">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="no-variations">No colors configured</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Variant SKUs Management -->
+    <div class="card" style="margin-top: 30px;">
+        <div class="section-header">
+            <h3><i class="fas fa-tags"></i> Variant SKUs (Card Grid)</h3>
+            <a href="{{ url_for('admin_variant_skus', sku=sku) }}" class="btn-action">
+                <i class="fas fa-cog"></i> Manage Variant SKUs
+            </a>
+        </div>
+        <p style="color: var(--text-light); margin-top: 10px;">
+            Create variant SKUs with individual pricing for the Amazon-style card grid selector.
+        </p>
+    </div>
+</div>
+{% endblock %}
+

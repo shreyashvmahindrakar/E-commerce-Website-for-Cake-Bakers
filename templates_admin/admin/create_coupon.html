@@ -1,0 +1,131 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Create Coupon Code{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Create New Coupon Code</h2>
+        <p>Codes follow the format <strong>MAV12345</strong> (auto-generated)</p>
+    </div>
+    <a href="{{ url_for('admin_coupons') }}" class="btn-back">
+        <i class="fas fa-arrow-left"></i> Back to Coupons
+    </a>
+</div>
+
+<div class="card">
+    <form method="POST" action="{{ url_for('admin_create_coupon') }}" class="coupon-form">
+        <div class="form-group">
+            <label for="discount_percent">Discount Percentage *</label>
+            <input type="number" 
+                   id="discount_percent" 
+                   name="discount_percent" 
+                   required 
+                   min="1" 
+                   max="100" 
+                   step="0.01"
+                   placeholder="e.g., 10 for 10% discount"
+                   class="form-input">
+            <small style="color: var(--text-light);">Enter discount percentage (1-100)</small>
+        </div>
+
+        <div class="form-group">
+            <label for="applies_to">Applies To *</label>
+            <select id="applies_to" name="applies_to" required class="form-select" onchange="toggleProductSelection()">
+                <option value="all">All Products</option>
+                <option value="specific">Specific Products</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <input type="checkbox" id="for_new_users_only" name="for_new_users_only" value="1" 
+                       style="width: 18px; height: 18px;">
+                <span>
+                    <strong>For New Users Only</strong>
+                    <small style="display: block; color: var(--text-light); margin-top: 4px;">
+                        This coupon will only work for users who register after the coupon is created
+                    </small>
+                </span>
+            </label>
+        </div>
+
+        <div class="form-group" id="product-selection" style="display: none;">
+            <label>Select Products</label>
+            <div class="product-checkboxes" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border-color); padding: 15px; border-radius: 6px;">
+                {% for product in products %}
+                <div class="checkbox-item" style="margin-bottom: 10px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" 
+                               name="product_skus" 
+                               value="{{ product.get('sku') }}"
+                               style="width: 18px; height: 18px;">
+                        <span>
+                            <strong>{{ product.get('sku') }}</strong> - 
+                            {{ product.get('title', 'N/A')[:60] }}{% if product.get('title', '')|length > 60 %}...{% endif %}
+                        </span>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+            <small style="color: var(--text-light);">Select one or more products for this coupon</small>
+        </div>
+
+        <div class="form-group">
+            <button type="submit" class="btn-add">
+                <i class="fas fa-plus"></i> Create Coupon Code
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleProductSelection() {
+    const appliesTo = document.getElementById('applies_to').value;
+    const productSelection = document.getElementById('product-selection');
+    
+    if (appliesTo === 'specific') {
+        productSelection.style.display = 'block';
+    } else {
+        productSelection.style.display = 'none';
+        // Uncheck all checkboxes
+        document.querySelectorAll('input[name="product_skus"]').forEach(cb => cb.checked = false);
+    }
+}
+
+// Handle form submission
+document.querySelector('.coupon-form').addEventListener('submit', function(e) {
+    const appliesTo = document.getElementById('applies_to').value;
+    
+    if (appliesTo === 'specific') {
+        const checked = document.querySelectorAll('input[name="product_skus"]:checked');
+        if (checked.length === 0) {
+            e.preventDefault();
+            alert('Please select at least one product');
+            return false;
+        }
+        
+        // Convert checkboxes to comma-separated string
+        const productSkus = Array.from(checked).map(cb => cb.value).join(',');
+        const hiddenInput = document.createElement('input');
+        hiddenInput.type = 'hidden';
+        hiddenInput.name = 'product_skus';
+        hiddenInput.value = productSkus;
+        this.appendChild(hiddenInput);
+    }
+});
+</script>
+
+<style>
+.coupon-form {
+    max-width: 600px;
+}
+
+.checkbox-item label:hover {
+    background: var(--bg-light);
+    padding: 4px;
+    border-radius: 4px;
+}
+</style>
+{% endblock %}
+

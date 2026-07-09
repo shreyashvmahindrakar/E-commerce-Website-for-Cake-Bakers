@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Products - Bakery Store{% endblock %}
+
+{% block content %}
+<div class="products-page">
+    <div class="container">
+        <div class="page-header">
+            <h1>Our Products</h1>
+            <p>Discover our wide range of delicious baked goods</p>
+        </div>
+
+        <div class="products-layout">
+            <!-- Sidebar -->
+            <aside class="products-sidebar">
+                <div class="sidebar-section">
+                    <h3>Categories</h3>
+                    <ul class="category-list">
+                        <li><a href="{{ url_for('products') }}" class="{% if not current_category %}active{% endif %}">All Products</a></li>
+                        {% for category in categories %}
+                        <li><a href="{{ url_for('products', category=category.id) }}" class="{% if current_category == category.id %}active{% endif %}">{{ category.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Products Grid -->
+            <div class="products-content">
+                <div class="products-toolbar">
+                    <form method="GET" class="search-form">
+                        <input type="text" name="search" placeholder="Search products..." value="{{ search }}" class="search-input">
+                        <button type="submit" class="search-btn"><i class="fas fa-search"></i></button>
+                    </form>
+                </div>
+
+                {% if products.items %}
+                <div class="products-grid">
+                    {% for product in products.items %}
+                    <div class="product-card">
+                        {% if product.image %}
+                        <img src="{{ url_for('static', filename='uploads/' + product.image) }}" alt="{{ product.name }}">
+                        {% else %}
+                        <div class="product-placeholder">
+                            <i class="fas fa-birthday-cake"></i>
+                        </div>
+                        {% endif %}
+                        {% if product.discount_price %}
+                        <span class="discount-badge">{{ ((product.price - product.discount_price) / product.price * 100) | round }}% OFF</span>
+                        {% endif %}
+                        <div class="product-info">
+                            <h3>{{ product.name }}</h3>
+                            <div class="product-rating">
+                                <i class="fas fa-star"></i>
+                                <span>{{ "%.1f"|format(product.rating) if product.rating else "4.9" }} ({{ product.review_count }})</span>
+                            </div>
+                            <div class="product-price">
+                                {% if product.discount_price %}
+                                <span class="price-old">₹{{ "%.0f"|format(product.price) }}</span>
+                                <span class="price-new">₹{{ "%.0f"|format(product.discount_price) }}</span>
+                                {% else %}
+                                <span class="price-new">₹{{ "%.0f"|format(product.price) }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="product-actions">
+                                <a href="{{ url_for('product_detail', slug=product.slug) }}" class="btn btn-outline">View</a>
+                                <button class="btn btn-primary add-to-cart-btn" data-product-id="{{ product.id }}">
+                                    <i class="fas fa-shopping-cart"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if products.pages > 1 %}
+                <div class="pagination">
+                    {% if products.has_prev %}
+                    <a href="{{ url_for('products', page=products.prev_num, category=current_category, search=search) }}" class="page-link">Previous</a>
+                    {% endif %}
+                    
+                    {% for page_num in products.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == products.page %}
+                            <span class="page-link active">{{ page_num }}</span>
+                            {% else %}
+                            <a href="{{ url_for('products', page=page_num, category=current_category, search=search) }}" class="page-link">{{ page_num }}</a>
+                            {% endif %}
+                        {% else %}
+                            <span class="page-link">...</span>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if products.has_next %}
+                    <a href="{{ url_for('products', page=products.next_num, category=current_category, search=search) }}" class="page-link">Next</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="no-products">
+                    <i class="fas fa-search"></i>
+                    <p>No products found. Try a different search or category.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

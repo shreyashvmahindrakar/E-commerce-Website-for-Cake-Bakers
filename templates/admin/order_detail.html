@@ -1,0 +1,64 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Order Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Order Details - {{ order.order_number }}</h2>
+    <a href="{{ url_for('admin_orders') }}" class="btn btn-outline">Back to Orders</a>
+</div>
+
+<div class="order-detail">
+    <div class="order-info-grid">
+        <div class="info-card">
+            <h3>Customer Information</h3>
+            <p><strong>Name:</strong> {{ order.customer_name }}</p>
+            <p><strong>Email:</strong> {{ order.customer_email }}</p>
+            <p><strong>Phone:</strong> {{ order.customer_phone }}</p>
+        </div>
+        <div class="info-card">
+            <h3>Delivery Address</h3>
+            <p>{{ order.delivery_address }}</p>
+        </div>
+        <div class="info-card">
+            <h3>Order Information</h3>
+            <p><strong>Order Number:</strong> {{ order.order_number }}</p>
+            <p><strong>Date:</strong> {{ order.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+            <p><strong>Status:</strong> <span class="status-badge status-{{ order.status }}">{{ order.status }}</span></p>
+            <p><strong>Payment Status:</strong> <span class="status-badge status-{{ order.payment_status }}">{{ order.payment_status }}</span></p>
+        </div>
+    </div>
+
+    <div class="order-items-section">
+        <h3>Order Items</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items %}
+                <tr>
+                    <td>{{ item.product_name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>₹{{ "%.0f"|format(item.price) }}</td>
+                    <td>₹{{ "%.0f"|format(item.price * item.quantity) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" class="text-right"><strong>Total Amount:</strong></td>
+                    <td><strong>₹{{ "%.0f"|format(order.total_amount) }}</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+

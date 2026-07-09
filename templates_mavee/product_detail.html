@@ -1,0 +1,925 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.title }} - Mavee Foods{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Breadcrumb Navigation -->
+    {% if breadcrumbs %}
+    <nav class="breadcrumb">
+        <a href="{{ url_for('product_list') }}">Home</a>
+        {% for crumb in breadcrumbs %}
+        <span class="breadcrumb-separator">›</span>
+        <a href="{{ crumb.url }}">{{ crumb.name }}</a>
+        {% endfor %}
+        <span class="breadcrumb-separator">›</span>
+        <span class="breadcrumb-current">{{ product.title[:50] }}{% if product.title|length > 50 %}...{% endif %}</span>
+    </nav>
+    {% endif %}
+
+    <!-- Main Product Section -->
+    <div class="product-detail-container">
+        <!-- Left Column: Images -->
+        <div class="product-images-column">
+            <div class="main-image-wrapper">
+                {% if product.images %}
+                <img src="{{ product.images[0] }}" 
+                     alt="{{ product.title }}" 
+                     id="main-product-image"
+                     class="main-product-image"
+                     data-original-image="{{ product.images[0] }}"
+                     onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22%3E%3Crect fill=%22%23ddd%22 width=%22400%22 height=%22400%22/%3E%3Ctext fill=%22%23999%22 font-family=%22sans-serif%22 font-size=%2216%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3ENo Image%3C/text%3E%3C/svg%3E';">
+                {% else %}
+                <div class="main-image-placeholder">
+                    <span>No Image Available</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Thumbnail Images -->
+            {% if product.images|length > 1 %}
+            <div class="image-thumbnails">
+                {% for img_url in product.images %}
+                <img src="{{ img_url }}" 
+                     alt="Product image {{ loop.index }}"
+                     class="thumbnail-image {% if loop.index == 1 %}active{% endif %}"
+                     onclick="changeMainImage('{{ img_url }}', this)"
+                     onerror="this.style.display='none';">
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Middle Column: Product Information -->
+        <div class="product-info-column">
+            <h1 class="product-title-main">{{ product.title }}</h1>
+            
+            <div class="product-meta">
+                {% if product.brand %}
+                <div class="meta-item">
+                    <span class="meta-label">Brand:</span>
+                    <span class="meta-value">{{ product.brand }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="meta-item">
+                    <span class="meta-label">SKU:</span>
+                    <span class="meta-value">{{ product.sku }}</span>
+                </div>
+                
+                {% if product.ean_number %}
+                <div class="meta-item">
+                    <span class="meta-label">EAN:</span>
+                    <span class="meta-value">{{ product.ean_number }}</span>
+                </div>
+                {% endif %}
+                
+                {% if product.category %}
+                <div class="meta-item">
+                    <span class="meta-label">Category:</span>
+                    <span class="meta-value">{{ product.category }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Bullet Points -->
+            {% if product.bullet_points %}
+            <div class="bullet-points-section">
+                <h3>About this item</h3>
+                <ul class="bullet-points">
+                    {% for point in product.bullet_points %}
+                    <li>{{ point }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- Variant SKU Card Grid (Amazon-style) - Moved here after "About this item" -->
+            {% if product.variant_skus and product.variant_skus|length > 0 %}
+            <div class="variant-selector-section">
+                {% set first_variant = product.variant_skus[0] %}
+                {% set has_flavor = product.variant_skus|selectattr('flavor')|list|length > 0 %}
+                {% set has_size = product.variant_skus|selectattr('size')|list|length > 0 %}
+                {% set has_color = product.variant_skus|selectattr('color')|list|length > 0 %}
+                
+                {% if has_flavor %}
+                    <h3 class="variations-title">Flavour Name:</h3>
+                {% elif has_size %}
+                    <h3 class="variations-title">Size:</h3>
+                {% elif has_color %}
+                    <h3 class="variations-title">Color:</h3>
+                {% else %}
+                    <h3 class="variations-title">Select a Variant:</h3>
+                {% endif %}
+                    <div class="variant-cards-grid">
+                        {% for variant in product.variant_skus %}
+                        {% set variant_price = variant.sp if variant.sp else (variant.mrp if variant.mrp else 0) %}
+                        {% set pack_weight_kg = product.pack_weight_kg if product.pack_weight_kg else 1 %}
+                        {% set price_per_100g = (variant_price / (pack_weight_kg * 10)) if pack_weight_kg > 0 else 0 %}
+                        <div class="variant-card {% if loop.index == 1 %}selected{% endif %}" 
+                             data-variant-sku="{{ variant.variant_sku }}"
+                             data-size="{{ variant.size or '' }}"
+                             data-flavor="{{ variant.flavor or '' }}"
+                             data-color="{{ variant.color or '' }}"
+                             data-price="{{ variant_price }}"
+                             data-variant-image="{{ variant.variant_image or '' }}"
+                             onclick="selectVariant(this)">
+                        <div class="variant-card-content">
+                            <!-- Flavour Name (Bold, at top) -->
+                            <h4 class="variant-name">
+                                {% if variant.flavor %}
+                                    {{ variant.flavor }}
+                                {% elif variant.size %}
+                                    {{ variant.size }}
+                                {% elif variant.color %}
+                                    {{ variant.color }}
+                                {% else %}
+                                    Variant {{ loop.index }}
+                                {% endif %}
+                            </h4>
+                            
+                            <!-- Current Price -->
+                            <div class="variant-current-price">
+                                ₹{{ "%.2f"|format(variant_price) }}
+                            </div>
+                            
+                            <!-- Price per 100g -->
+                            {% if pack_weight_kg and pack_weight_kg > 0 %}
+                            <div class="variant-price-per-100g">
+                                (₹{{ "%.2f"|format(price_per_100g) }}/100 g)
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Original Price (Strike-through) -->
+                            {% if variant.mrp and variant.mrp > variant_price %}
+                            <div class="variant-original-price">
+                                ₹{{ "%.2f"|format(variant.mrp) }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Description -->
+            {% if product.description %}
+            <div class="product-description-section">
+                <h3>Product Description</h3>
+                <p class="product-description">{{ product.description }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Buy Box -->
+        <div class="product-buy-column">
+            <div class="buy-box">
+                <div class="price-section">
+                    {% if product.mrp and product.sp and product.mrp > product.sp %}
+                    <div class="price-row">
+                        <span class="price-label">MRP:</span>
+                        <span class="price-mrp">₹{{ "%.0f"|format(product.mrp) }}</span>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-label">Selling Price:</span>
+                        <span class="price-sp-large" id="main-price-display" data-original-price="₹{{ "%.0f"|format(product.sp) }}">₹{{ "%.0f"|format(product.sp) }}</span>
+                    </div>
+                    {% if product.mrp and product.sp %}
+                    <div class="price-savings">
+                        You save ₹{{ "%.0f"|format(product.mrp - product.sp) }} ({{ ((product.mrp - product.sp) / product.mrp * 100)|round }}%)
+                    </div>
+                    {% endif %}
+                    {% elif product.sp %}
+                    <div class="price-row">
+                        <span class="price-label">Price:</span>
+                        <span class="price-sp-large" id="main-price-display" data-original-price="₹{{ "%.0f"|format(product.sp) }}">₹{{ "%.0f"|format(product.sp) }}</span>
+                    </div>
+                    {% elif product.mrp %}
+                    <div class="price-row">
+                        <span class="price-label">Price:</span>
+                        <span class="price-sp-large" id="main-price-display" data-original-price="₹{{ "%.0f"|format(product.mrp) }}">₹{{ "%.0f"|format(product.mrp) }}</span>
+                    </div>
+                    {% endif %}
+
+                    {% if product.gst_percent %}
+                    <div class="gst-info">
+                        <small>Inclusive of GST ({{ (product.gst_percent * 100)|round }}%)</small>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Coupon Code Section -->
+                <div class="coupon-section">
+                    <h3 class="coupon-title">Have a Coupon Code?</h3>
+                    <div class="coupon-input-group">
+                        <input type="text" 
+                               id="coupon-code" 
+                               class="coupon-input" 
+                               placeholder="Enter coupon code (e.g., MAV12345)"
+                               maxlength="8"
+                               pattern="MAV[0-9]{5}"
+                               title="Coupon codes start with MAV followed by 5 digits">
+                        <button type="button" 
+                                class="btn-apply-coupon" 
+                                onclick="applyCoupon('{{ product.sku }}')">
+                            Apply
+                        </button>
+                    </div>
+                    <div id="coupon-message" class="coupon-message"></div>
+                    <div id="coupon-discount" class="coupon-discount-display" style="display: none;">
+                        <div class="discount-info">
+                            <span class="discount-label">Discount Applied:</span>
+                            <span id="discount-amount" class="discount-amount">₹0</span>
+                        </div>
+                        <div class="final-price">
+                            <span class="final-price-label">Final Price:</span>
+                            <span id="final-price-amount" class="final-price-amount">₹0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Variations (Fallback - if no variant SKUs) -->
+                {% if (not product.variant_skus or product.variant_skus|length == 0) and (product.variation_options.size or product.variation_options.flavor or product.variation_options.color) %}
+                <div class="variations-section">
+                    <h3 class="variations-title">Select Options</h3>
+                    
+                    <!-- Size Selection -->
+                    {% if product.variation_options.size %}
+                    <div class="variation-group">
+                        <label for="variation-size" class="variation-label">
+                            Size <span class="required">*</span>
+                        </label>
+                        <select id="variation-size" name="size" class="variation-select" required>
+                            <option value="">Select Size</option>
+                            {% for size in product.variation_options.size %}
+                            <option value="{{ size }}">{{ size }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Flavor Selection -->
+                    {% if product.variation_options.flavor %}
+                    <div class="variation-group">
+                        <label for="variation-flavor" class="variation-label">
+                            Flavor <span class="required">*</span>
+                        </label>
+                        <select id="variation-flavor" name="flavor" class="variation-select" required>
+                            <option value="">Select Flavor</option>
+                            {% for flavor in product.variation_options.flavor %}
+                            <option value="{{ flavor }}">{{ flavor }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Color Selection -->
+                    {% if product.variation_options.color %}
+                    <div class="variation-group">
+                        <label for="variation-color" class="variation-label">
+                            Color <span class="required">*</span>
+                        </label>
+                        <select id="variation-color" name="color" class="variation-select" required>
+                            <option value="">Select Color</option>
+                            {% for color in product.variation_options.color %}
+                            <option value="{{ color }}">{{ color }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Quantity Selector -->
+                <div class="quantity-section">
+                    <label for="quantity">Quantity:</label>
+                    <select id="quantity" name="quantity" class="quantity-select">
+                        {% for i in range(1, 6) %}
+                        <option value="{{ i }}">{{ i }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Add to Cart Button -->
+                <button class="btn-add-to-cart" onclick="addToCart('{{ product.sku }}')">
+                    <i class="fas fa-shopping-cart"></i> Buy Now
+                </button>
+
+                <!-- Additional Info -->
+                <div class="buy-box-info">
+                    <div class="info-item">
+                        <strong>SKU:</strong> {{ product.sku }}
+                    </div>
+                    {% if product.shelf_life %}
+                    <div class="info-item">
+                        <strong>Shelf Life:</strong> {{ product.shelf_life }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Technical Details Section -->
+    <div class="technical-details-section">
+        <h2>Product Information</h2>
+        <table class="technical-details-table">
+            <tbody>
+                {% if product.hsn_code %}
+                <tr>
+                    <td class="detail-label">HSN Code</td>
+                    <td class="detail-value">{{ product.hsn_code }}</td>
+                </tr>
+                {% endif %}
+                
+                {% if product.shelf_life %}
+                <tr>
+                    <td class="detail-label">Shelf Life</td>
+                    <td class="detail-value">{{ product.shelf_life }}</td>
+                </tr>
+                {% endif %}
+                
+                {% if product.pack_weight_kg %}
+                <tr>
+                    <td class="detail-label">Pack Weight</td>
+                    <td class="detail-value">{{ product.pack_weight_kg }} kg</td>
+                </tr>
+                {% endif %}
+                
+                {% if product.product_l_cm and product.product_b_cm and product.product_h_cm %}
+                <tr>
+                    <td class="detail-label">Product Dimensions</td>
+                    <td class="detail-value">
+                        {{ product.product_l_cm }} cm × {{ product.product_b_cm }} cm × {{ product.product_h_cm }} cm
+                    </td>
+                </tr>
+                {% endif %}
+                
+                {% if product.package_l_cm and product.package_b_cm and product.package_h_cm %}
+                <tr>
+                    <td class="detail-label">Package Dimensions</td>
+                    <td class="detail-value">
+                        {{ product.package_l_cm }} cm × {{ product.package_b_cm }} cm × {{ product.package_h_cm }} cm
+                    </td>
+                </tr>
+                {% endif %}
+                
+                {% if product.ean_number %}
+                <tr>
+                    <td class="detail-label">EAN Number</td>
+                    <td class="detail-value">{{ product.ean_number }}</td>
+                </tr>
+                {% endif %}
+                
+                {% if product.brand %}
+                <tr>
+                    <td class="detail-label">Brand</td>
+                    <td class="detail-value">{{ product.brand }}</td>
+                </tr>
+                {% endif %}
+                
+                {% if product.sku %}
+                <tr>
+                    <td class="detail-label">SKU</td>
+                    <td class="detail-value">{{ product.sku }}</td>
+                </tr>
+                {% endif %}
+                
+                {% if product.product_type %}
+                <tr>
+                    <td class="detail-label">Product Type</td>
+                    <td class="detail-value">{{ product.product_type }}</td>
+                </tr>
+                {% endif %}
+                
+                {% if product.variations %}
+                <tr>
+                    <td class="detail-label">Variations</td>
+                    <td class="detail-value">{{ product.variations }}</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if combo_bundles %}
+    <section class="combo-section simple">
+        <p class="combo-eyebrow">Frequently bought together</p>
+        {% for combo in combo_bundles %}
+        {% set items = combo.items_list[:2] %}
+        {% if items|length >= 2 %}
+        <div class="combo-row">
+            <div class="combo-product">
+                {% set first = items[0] %}
+                <img src="{{ first.image }}" alt="{{ first.title }}" loading="lazy"
+                     onerror="this.onerror=null; this.src='https://via.placeholder.com/80x80?text=+';">
+                <div>
+                    <p class="combo-title">{{ first.title }}</p>
+                    <p class="combo-price">₹{{ "%.0f"|format(first.price) }}</p>
+                </div>
+            </div>
+            <div class="combo-plus"><i class="fas fa-plus"></i></div>
+            <div class="combo-product">
+                {% set second = items[1] %}
+                <img src="{{ second.image }}" alt="{{ second.title }}" loading="lazy"
+                     onerror="this.onerror=null; this.src='https://via.placeholder.com/80x80?text=+';">
+                <div>
+                    <p class="combo-title">{{ second.title }}</p>
+                    <p class="combo-price">₹{{ "%.0f"|format(second.price) }}</p>
+                </div>
+            </div>
+            <div class="combo-summary">
+                <p class="combo-total">Combo price: ₹{{ "%.0f"|format(combo.combo_price) }}</p>
+                <p class="combo-save">You save ₹{{ "%.0f"|format(combo.savings) }}</p>
+                <button type="button"
+                        class="combo-add-btn"
+                        onclick='addComboToCart({{ items|map(attribute="sku")|list|tojson }}, {{ combo.discount_percent|default(10) }}, {{ combo.combo_price|float }}, {{ combo.savings|float }})'>
+                    <i class="fas fa-cart-plus"></i> Add combo to cart
+                </button>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Similar Products Section -->
+    {% if similar_products and similar_products|length > 0 %}
+    <div class="similar-products-section" style="margin-top: 60px; padding-top: 40px; border-top: 2px solid #e5e7eb;">
+        <h2 style="font-size: 28px; font-weight: 700; margin-bottom: 30px; color: var(--text-dark);">Similar Products</h2>
+        <div class="products-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 25px;">
+            {% for similar in similar_products %}
+            <div class="product-card" style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); transition: transform 0.3s, box-shadow 0.3s;">
+                <a href="{{ url_for('product_detail', sku=similar.sku) }}" style="text-decoration: none; color: inherit;">
+                    <div class="product-image-wrapper" style="position: relative; width: 100%; height: 220px; overflow: hidden; background: #f9fafb;">
+                        {% if similar.main_image %}
+                        <img src="{{ similar.main_image }}" 
+                             alt="{{ similar.title }}" 
+                             class="product-image"
+                             style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;"
+                             loading="lazy"
+                             onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\'height:220px;display:flex;align-items:center;justify-content:center;color:#999;\'><i class=\'fas fa-image\' style=\'font-size:48px;\'></i></div>';">
+                        {% else %}
+                        <div style="height:220px;display:flex;align-items:center;justify-content:center;color:#999;">
+                            <i class="fas fa-image" style="font-size:48px;"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="product-info" style="padding: 18px;">
+                        {% if similar.brand %}
+                        <div class="product-brand" style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">{{ similar.brand }}</div>
+                        {% endif %}
+                        
+                        <h3 class="product-title" style="font-size: 16px; font-weight: 600; margin: 0 0 10px 0; color: var(--text-dark); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                            {{ similar.title }}
+                        </h3>
+                        
+                        <div class="product-price" style="margin-top: 10px;">
+                            {% if similar.mrp and similar.sp and similar.mrp > similar.sp %}
+                            <span class="price-mrp" style="font-size: 14px; color: #9ca3af; text-decoration: line-through; margin-right: 8px;">
+                                ₹{{ "%.0f"|format(similar.mrp) }}
+                            </span>
+                            <span class="price-sp" style="font-size: 18px; font-weight: 700; color: var(--primary-pink);">
+                                ₹{{ "%.0f"|format(similar.sp) }}
+                            </span>
+                            <span class="price-discount" style="font-size: 12px; color: #4caf50; margin-left: 8px;">
+                                {{ ((similar.mrp - similar.sp) / similar.mrp * 100)|round }}% off
+                            </span>
+                            {% elif similar.sp %}
+                            <span class="price-sp" style="font-size: 18px; font-weight: 700; color: var(--primary-pink);">
+                                ₹{{ "%.0f"|format(similar.sp) }}
+                            </span>
+                            {% elif similar.mrp %}
+                            <span class="price-sp" style="font-size: 18px; font-weight: 700; color: var(--primary-pink);">
+                                ₹{{ "%.0f"|format(similar.mrp) }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function changeMainImage(imageUrl, thumbnail) {
+        document.getElementById('main-product-image').src = imageUrl;
+        
+        // Update active thumbnail
+        document.querySelectorAll('.thumbnail-image').forEach(img => {
+            img.classList.remove('active');
+        });
+        thumbnail.classList.add('active');
+    }
+
+    // Selected variant SKU
+    let selectedVariantSku = null;
+    let selectedVariantData = null;
+
+    function selectVariant(card) {
+        // Check if the clicked card is already selected
+        const isCurrentlySelected = card.classList.contains('selected');
+        
+        // Remove selected class from all cards
+        document.querySelectorAll('.variant-card').forEach(c => {
+            c.classList.remove('selected');
+        });
+        
+        const mainImage = document.getElementById('main-product-image');
+        const originalImage = mainImage ? (mainImage.dataset.originalImage || mainImage.src) : null;
+        
+        if (isCurrentlySelected) {
+            // Deselect: card was already selected, so deselect it
+            selectedVariantSku = null;
+            selectedVariantData = null;
+            
+            // Restore original product image
+            if (mainImage && originalImage) {
+                mainImage.src = originalImage;
+            }
+            
+            // Restore original price if needed
+            restoreOriginalPrice();
+        } else {
+            // Select: card was not selected, so select it
+            card.classList.add('selected');
+            
+            // Store selected variant data
+            selectedVariantSku = card.dataset.variantSku;
+            selectedVariantData = {
+                sku: card.dataset.variantSku,
+                size: card.dataset.size || '',
+                flavor: card.dataset.flavor || '',
+                color: card.dataset.color || '',
+                image: card.dataset.variantImage || ''
+            };
+            
+            // Update product image if variant has an image
+            const variantImage = card.dataset.variantImage;
+            
+            if (mainImage) {
+                // Store original image if not already stored
+                if (!mainImage.dataset.originalImage) {
+                    mainImage.dataset.originalImage = originalImage;
+                }
+                
+                if (variantImage && variantImage.trim() !== '') {
+                    // Switch to variant image
+                    mainImage.src = variantImage;
+                } else {
+                    // Keep original product image
+                    if (mainImage.dataset.originalImage) {
+                        mainImage.src = mainImage.dataset.originalImage;
+                    }
+                }
+            }
+            
+            // Update price display
+            updatePriceDisplay(card);
+        }
+    }
+    
+    function restoreOriginalPrice() {
+        // Restore original product price
+        const mainPriceElement = document.getElementById('main-price-display');
+        if (mainPriceElement && mainPriceElement.dataset.originalPrice) {
+            mainPriceElement.textContent = mainPriceElement.dataset.originalPrice;
+        }
+        
+        // Restore original savings display if it exists
+        const savingsElement = document.getElementById('price-savings-display');
+        if (savingsElement && savingsElement.dataset.originalSavings) {
+            savingsElement.textContent = savingsElement.dataset.originalSavings;
+            savingsElement.style.display = '';
+        }
+    }
+
+    function updatePriceDisplay(card) {
+        // Update main product price display with selected variant price
+        const priceElement = card.querySelector('.variant-current-price');
+        if (priceElement) {
+            const priceText = priceElement.textContent.replace('₹', '').replace(',', '').trim();
+            const price = parseFloat(priceText) || 0;
+            
+            // Update main price display if it exists
+            const mainPriceElement = document.querySelector('.price-sp-large');
+            if (mainPriceElement) {
+                mainPriceElement.textContent = '₹' + price.toFixed(2);
+            }
+        }
+    }
+
+    function addToCart(sku) {
+        const quantity = document.getElementById('quantity').value;
+        
+        // Check if variant card is selected
+        if (selectedVariantSku) {
+            // Use variant SKU
+            const variantInfo = [];
+            if (selectedVariantData.size) variantInfo.push(`Size: ${selectedVariantData.size}`);
+            if (selectedVariantData.flavor) variantInfo.push(`Flavor: ${selectedVariantData.flavor}`);
+            if (selectedVariantData.color) variantInfo.push(`Color: ${selectedVariantData.color}`);
+            
+            alert(`Added to cart: ${selectedVariantSku}\n${variantInfo.join(', ')}\nQuantity: ${quantity}\n\nNote: Cart functionality will be implemented in the next phase.`);
+            return;
+        }
+        
+        // Fallback to dropdown variations
+        const variations = {};
+        const sizeSelect = document.getElementById('variation-size');
+        const flavorSelect = document.getElementById('variation-flavor');
+        const colorSelect = document.getElementById('variation-color');
+        
+        if (sizeSelect) {
+            const size = sizeSelect.value;
+            if (size) variations.size = size;
+        }
+        if (flavorSelect) {
+            const flavor = flavorSelect.value;
+            if (flavor) variations.flavor = flavor;
+        }
+        if (colorSelect) {
+            const color = colorSelect.value;
+            if (color) variations.color = color;
+        }
+        
+        // Validate required variations
+        const requiredFields = [];
+        if (sizeSelect && sizeSelect.hasAttribute('required') && !sizeSelect.value) {
+            requiredFields.push('Size');
+        }
+        if (flavorSelect && flavorSelect.hasAttribute('required') && !flavorSelect.value) {
+            requiredFields.push('Flavor');
+        }
+        if (colorSelect && colorSelect.hasAttribute('required') && !colorSelect.value) {
+            requiredFields.push('Color');
+        }
+        
+        if (requiredFields.length > 0) {
+            alert(`Please select: ${requiredFields.join(', ')}`);
+            return;
+        }
+        
+        // Build variation string
+        let variationStr = '';
+        if (Object.keys(variations).length > 0) {
+            const parts = [];
+            if (variations.size) parts.push(`Size: ${variations.size}`);
+            if (variations.flavor) parts.push(`Flavor: ${variations.flavor}`);
+            if (variations.color) parts.push(`Color: ${variations.color}`);
+            variationStr = ' (' + parts.join(', ') + ')';
+        }
+        
+        // Add to cart via API
+        const data = {
+            sku: sku,
+            quantity: parseInt(quantity),
+            variant_sku: selectedVariantSku || null,
+            coupon_code: appliedCoupon || null
+        };
+        
+        fetch('/add-to-cart', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => {
+            // Check if response is OK
+            if (!response.ok) {
+                return response.json().then(err => {
+                    throw err;
+                });
+            }
+            return response.json();
+        })
+        .then(result => {
+            if (result.success) {
+                alert(`Order placed successfully!\nOrder Number: ${result.order_number}\n\nYou can view your orders in your profile.`);
+                window.location.href = '/user/profile';
+            } else {
+                // Check if login is required
+                if (result.login_required) {
+                    if (confirm('You need to login to place an order. Would you like to go to the login page?')) {
+                        window.location.href = '/user/login?next=' + encodeURIComponent(window.location.pathname);
+                    }
+                } else {
+                    alert('Error: ' + (result.message || 'Failed to place order'));
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            // Handle login required error
+            if (error && error.login_required) {
+                if (confirm('You need to login to place an order. Would you like to go to the login page?')) {
+                    window.location.href = '/user/login?next=' + encodeURIComponent(window.location.pathname);
+                }
+            } else {
+                alert('Error placing order. Please try again.\n\n' + (error.message || 'Unknown error occurred'));
+            }
+        });
+    }
+    
+    async function addComboToCart(skuList, discountPercent = 10, comboPrice = null, savings = null) {
+        if (!Array.isArray(skuList) || skuList.length < 2) {
+            alert('Combo unavailable right now.');
+            return;
+        }
+        
+        const payloads = skuList.map(sku => ({
+            sku,
+            quantity: 1,
+            variant_sku: null,
+            coupon_code: null,
+            combo_discount_percent: discountPercent
+        }));
+        
+        const loginRedirect = () => {
+            if (confirm('Please login to continue. Go to login page now?')) {
+                window.location.href = '/user/login?next=' + encodeURIComponent(window.location.pathname);
+            }
+        };
+        
+        try {
+            for (const payload of payloads) {
+                const response = await fetch('/add-to-cart', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok || !result.success) {
+                    if (result && result.login_required) {
+                        loginRedirect();
+                    } else {
+                        alert('Unable to add combo item. ' + (result.message || 'Please try again.'));
+                    }
+                    return;
+                }
+            }
+            
+            const summary = comboPrice && savings
+                ? `Combo added!\nPrice: ₹${comboPrice.toFixed(0)}\nSavings: ₹${savings.toFixed(0)}`
+                : 'Combo added to cart with 10% savings!';
+            alert(summary);
+            window.location.href = '/user/profile#orders';
+        } catch (error) {
+            console.error(error);
+            if (error && error.login_required) {
+                loginRedirect();
+            } else {
+                alert('Error adding combo. Please try again.');
+            }
+        }
+    }
+    
+    // Auto-select first variant if available (only once when page loads)
+    document.addEventListener('DOMContentLoaded', function() {
+        const firstVariant = document.querySelector('.variant-card');
+        if (firstVariant && !selectedVariantSku) {
+            selectVariant(firstVariant);
+        }
+    });
+
+    // Coupon code functionality
+    let appliedCoupon = null;
+    let originalPrice = 0;
+    let discountPercent = 0;
+
+    function getCurrentPrice() {
+        // Get price from selected variant or base product
+        if (selectedVariantSku && selectedVariantData) {
+            const selectedCard = document.querySelector('.variant-card.selected');
+            if (selectedCard) {
+                const priceElement = selectedCard.querySelector('.variant-current-price');
+                if (priceElement) {
+                    const priceText = priceElement.textContent.replace('₹', '').replace(',', '').trim();
+                    return parseFloat(priceText) || 0;
+                }
+                // Fallback to data attribute
+                const priceData = selectedCard.dataset.price;
+                if (priceData) {
+                    return parseFloat(priceData) || 0;
+                }
+            }
+        }
+        
+        // Fallback to base product price
+        const priceElement = document.querySelector('.price-sp-large, .price-sp');
+        if (priceElement) {
+            const priceText = priceElement.textContent.replace('₹', '').replace(',', '').trim();
+            return parseFloat(priceText) || 0;
+        }
+        
+        return 0;
+    }
+
+    function applyCoupon(productSku) {
+        const codeInput = document.getElementById('coupon-code');
+        const codePattern = /^MAV\d{5}$/;
+        const code = (codeInput.value || '').trim().toUpperCase();
+        codeInput.value = code;
+        const messageDiv = document.getElementById('coupon-message');
+        const discountDiv = document.getElementById('coupon-discount');
+        
+        if (!code || !codePattern.test(code)) {
+            messageDiv.textContent = 'Please enter a valid coupon code (format: MAV12345)';
+            messageDiv.className = 'coupon-message error';
+            discountDiv.style.display = 'none';
+            appliedCoupon = null;
+            discountPercent = 0;
+            updatePriceDisplay();
+            return;
+        }
+        
+        // Validate coupon via API
+        fetch('/api/validate-coupon', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                code: code,
+                product_sku: productSku
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.valid) {
+                appliedCoupon = code;
+                discountPercent = data.discount_percent;
+                messageDiv.textContent = data.message;
+                messageDiv.className = 'coupon-message success';
+                discountDiv.style.display = 'block';
+                updatePriceDisplay();
+                
+            } else {
+                appliedCoupon = null;
+                discountPercent = 0;
+                messageDiv.textContent = data.message;
+                messageDiv.className = 'coupon-message error';
+                discountDiv.style.display = 'none';
+                updatePriceDisplay();
+            }
+        })
+        .catch(error => {
+            messageDiv.textContent = 'Error validating coupon. Please try again.';
+            messageDiv.className = 'coupon-message error';
+            discountDiv.style.display = 'none';
+        });
+    }
+
+    function updatePriceDisplay() {
+        const currentPrice = getCurrentPrice();
+        originalPrice = currentPrice;
+        
+        if (appliedCoupon && discountPercent > 0) {
+            const discountAmount = (currentPrice * discountPercent) / 100;
+            const finalPrice = currentPrice - discountAmount;
+            
+            document.getElementById('discount-amount').textContent = '₹' + discountAmount.toFixed(2);
+            document.getElementById('final-price-amount').textContent = '₹' + finalPrice.toFixed(2);
+        } else {
+            document.getElementById('discount-amount').textContent = '₹0';
+            document.getElementById('final-price-amount').textContent = '₹' + currentPrice.toFixed(2);
+        }
+    }
+
+    // Update price when variant is selected
+    const originalSelectVariant = selectVariant;
+    selectVariant = function(card) {
+        originalSelectVariant(card);
+        updatePriceDisplay();
+    };
+
+    // Allow Enter key to apply coupon
+    document.addEventListener('DOMContentLoaded', function() {
+        const couponInput = document.getElementById('coupon-code');
+        if (couponInput) {
+            couponInput.addEventListener('input', function() {
+                this.value = this.value.toUpperCase();
+            });
+            couponInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    applyCoupon('{{ product.sku }}');
+                }
+            });
+        }
+        
+        // Initialize price display
+        setTimeout(updatePriceDisplay, 100);
+    });
+</script>
+{% endblock %}
+

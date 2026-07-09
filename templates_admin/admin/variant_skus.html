@@ -1,0 +1,203 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Manage Variant SKUs - {{ product.get('title', '')[:30] }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Manage Variant SKUs</h2>
+        <p class="product-info">
+            <strong>SKU:</strong> {{ product.get('sku', 'N/A') }} | 
+            <strong>Product:</strong> {{ product.get('title', 'N/A')[:60] }}{% if product.get('title', '')|length > 60 %}...{% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('admin_variations', sku=sku) }}" class="btn-back">
+        <i class="fas fa-arrow-left"></i> Back to Variations
+    </a>
+</div>
+
+<div class="variations-management">
+    <!-- Add Variant SKU Form -->
+    <div class="card">
+        <h3><i class="fas fa-plus-circle"></i> Add Variant SKU</h3>
+        {% if variant_skus %}
+        <div style="background: #d1ecf1; border: 1px solid #0c5460; border-radius: 4px; padding: 12px; margin-bottom: 15px;">
+            <strong style="color: #0c5460;">📋 Existing Variant Cards ({{ variant_skus|length }}):</strong> 
+            <div style="margin-top: 8px;">
+                {% if variant_skus %}
+                    {% for v in variant_skus %}
+                        <code style="background: white; padding: 4px 8px; border-radius: 3px; margin: 3px; display: inline-block; border: 1px solid #0c5460;">
+                            {{ v.get('variant_sku') }} 
+                            {% if v.get('flavor') %}({{ v.get('flavor') }}){% endif %}
+                        </code>
+                    {% endfor %}
+                {% else %}
+                    <span style="color: #666;">No variants yet. Add your first variant below!</span>
+                {% endif %}
+            </div>
+            <br><small style="color: #0c5460; margin-top: 8px; display: block; font-weight: 600;">
+                ✅ <strong>Note:</strong> Variant SKU is auto-generated from Flavor/Size/Color. Each variant creates a new card!
+            </small>
+        </div>
+        {% endif %}
+        <form method="POST" action="{{ url_for('admin_variant_skus', sku=sku) }}" class="add-variation-form" enctype="multipart/form-data">
+            <div class="form-row-variant">
+                <div class="form-group">
+                    <label for="flavor">Flavor *</label>
+                    <input type="text" id="flavor" name="flavor" required
+                           placeholder="e.g., Redvelvet, Brownie, Pistachio" class="form-input">
+                    <small style="color: #666; display: block; margin-top: 5px;">
+                        Enter the flavor name (e.g., Redvelvet, Brownie, Caramelised Biscuit)
+                    </small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="size">Size</label>
+                    <input type="text" id="size" name="size" 
+                           placeholder="e.g., 1 kg, 2.5 kg" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label for="color">Color</label>
+                    <input type="text" id="color" name="color" 
+                           placeholder="e.g., Red, Blue" class="form-input">
+                </div>
+            </div>
+            <input type="hidden" id="variant_sku" name="variant_sku" value="">
+            
+            <div class="form-row-variant">
+                <div class="form-group">
+                    <label for="mrp">MRP (₹)</label>
+                    <input type="number" id="mrp" name="mrp" step="0.01" 
+                           placeholder="e.g., 500" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label for="sp">Selling Price (₹) *</label>
+                    <input type="number" id="sp" name="sp" step="0.01" required
+                           placeholder="e.g., 450" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label for="discount_percent">Discount (%)</label>
+                    <input type="number" id="discount_percent" name="discount_percent" step="0.01" 
+                           placeholder="Auto-calculated" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label for="stock">Stock</label>
+                    <input type="number" id="stock" name="stock" min="0" 
+                           placeholder="e.g., 100" class="form-input" value="0">
+                </div>
+            </div>
+            
+            <div class="form-row-variant">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="variant_image">Variant Image (Optional)</label>
+                    <input type="file" id="variant_image" name="variant_image" 
+                           accept="image/png,image/jpeg,image/jpg,image/gif,image/webp" 
+                           class="form-input">
+                    <small style="color: #666; display: block; margin-top: 5px;">
+                        Upload an image for this variant. This image will replace the main product image when this variant is selected.
+                    </small>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn-add">
+                    <i class="fas fa-plus"></i> Add Variant SKU
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Current Variant SKUs -->
+    <div class="variant-skus-list">
+        <div class="card">
+            <h3><i class="fas fa-list"></i> Current Variant SKUs</h3>
+            
+            {% if variant_skus %}
+            <div class="table-container" style="margin-top: 20px;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Auto-Generated SKU</th>
+                            <th>Flavor</th>
+                            <th>Size</th>
+                            <th>Color</th>
+                            <th>MRP</th>
+                            <th>SP</th>
+                            <th>Discount</th>
+                            <th>Stock</th>
+                            <th>Image</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for variant in variant_skus %}
+                        <tr>
+                            <td><strong style="font-size: 11px;">{{ variant.get('variant_sku', 'N/A') }}</strong></td>
+                            <td><strong>{{ variant.get('flavor') or '-' }}</strong></td>
+                            <td>{{ variant.get('size') or '-' }}</td>
+                            <td>{{ variant.get('color') or '-' }}</td>
+                            <td>{% if variant.get('mrp') %}₹{{ "%.0f"|format(variant.get('mrp')) }}{% else %}-{% endif %}</td>
+                            <td>{% if variant.get('sp') %}₹{{ "%.0f"|format(variant.get('sp')) }}{% else %}-{% endif %}</td>
+                            <td>
+                                {% if variant.get('discount_percent') %}
+                                <span class="badge badge-success">{{ "%.0f"|format(variant.get('discount_percent')) }}%</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if variant.get('stock') and variant.get('stock') > 0 %}
+                                <span class="badge badge-success">{{ variant.get('stock') }}</span>
+                                {% else %}
+                                <span class="badge badge-warning">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if variant.get('variant_image') %}
+                                <img src="{{ variant.get('variant_image') }}" 
+                                     alt="Variant Image" 
+                                     style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
+                                {% else %}
+                                <span style="color: #999;">No image</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_delete_variant_sku', sku=sku) }}" 
+                                      style="display: inline;" 
+                                      onsubmit="return confirm('Delete variant SKU {{ variant.get('variant_sku') }}?');">
+                                    <input type="hidden" name="variant_sku" value="{{ variant.get('variant_sku') }}">
+                                    <button type="submit" class="btn-delete">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="no-variations">No variant SKUs configured. Add one above to create the card grid selector.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.form-row-variant {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.variant-skus-list {
+    margin-top: 25px;
+}
+</style>
+{% endblock %}
+

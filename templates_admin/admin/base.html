@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin Panel - Mavee Foods{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Ensure all submit buttons are visible and properly styled */
+        button[type="submit"], 
+        input[type="submit"],
+        .btn-primary[type="submit"],
+        .btn-add[type="submit"],
+        .btn-login[type="submit"],
+        .btn-success[type="submit"],
+        .btn-danger[type="submit"],
+        .btn-action[type="submit"] {
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            min-height: 44px !important;
+            min-width: 100px !important;
+            padding: 10px 20px !important;
+            font-size: 16px !important;
+            font-weight: 600 !important;
+            cursor: pointer !important;
+            border: none !important;
+            border-radius: 8px !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15) !important;
+            color: white !important;
+        }
+        
+        button[type="submit"]:hover,
+        input[type="submit"]:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25) !important;
+        }
+        
+        button[type="submit"]:active,
+        input[type="submit"]:active {
+            transform: translateY(0) !important;
+        }
+        
+        /* Specific button color overrides for visibility */
+        .btn-primary[type="submit"] {
+            background: #3b82f6 !important;
+            color: white !important;
+        }
+        
+        .btn-success[type="submit"] {
+            background: #10b981 !important;
+            color: white !important;
+        }
+        
+        .btn-danger[type="submit"] {
+            background: #ef4444 !important;
+            color: white !important;
+        }
+        
+        .btn-add[type="submit"] {
+            background: #3b82f6 !important;
+            color: white !important;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="admin-wrapper">
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <div class="sidebar-header">
+                <h1><i class="fas fa-birthday-cake"></i> Mavee Foods</h1>
+                <p class="admin-name">{{ session.get('admin_username', 'Admin') }}</p>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-item {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('admin_products') }}" class="nav-item {% if request.endpoint == 'admin_products' %}active{% endif %}">
+                    <i class="fas fa-box"></i>
+                    <span>Products</span>
+                </a>
+                <a href="{{ url_for('admin_coupons') }}" class="nav-item {% if request.endpoint == 'admin_coupons' or request.endpoint == 'admin_create_coupon' %}active{% endif %}">
+                    <i class="fas fa-ticket-alt"></i>
+                    <span>Coupon Codes</span>
+                </a>
+                <a href="{{ url_for('admin_refunds') }}" class="nav-item {% if request.endpoint == 'admin_refunds' or 'refund' in request.endpoint %}active{% endif %}">
+                    <i class="fas fa-undo"></i>
+                    <span>Refunds</span>
+                </a>
+                <a href="{{ url_for('admin_reviews') }}" class="nav-item {% if request.endpoint == 'admin_reviews' or 'review' in request.endpoint %}active{% endif %}">
+                    <i class="fas fa-star"></i>
+                    <span>Reviews</span>
+                </a>
+                <a href="{{ url_for('admin_creations') }}" class="nav-item {% if 'creation' in request.endpoint %}active{% endif %}">
+                    <i class="fas fa-clapperboard"></i>
+                    <span>Reels &amp; Shorts</span>
+                </a>
+                <a href="{{ url_for('admin_revenue') }}" class="nav-item {% if request.endpoint == 'admin_revenue' %}active{% endif %}">
+                    <i class="fas fa-coins"></i>
+                    <span>Revenue</span>
+                </a>
+                <a href="{{ url_for('admin_logout') }}" class="nav-item logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <!-- Top Bar -->
+            <header class="admin-header">
+                <div class="header-content">
+                    <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+                    <div class="header-actions">
+                        <a href="/products" target="_blank" class="btn-view-site">
+                            <i class="fas fa-external-link-alt"></i> View Site
+                        </a>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="flash-message flash-{{ category }}">
+                                <span>{{ message }}</span>
+                                <button class="close-flash" onclick="this.parentElement.remove()">&times;</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Page Content -->
+            <div class="admin-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+

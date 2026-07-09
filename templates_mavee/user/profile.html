@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Mavee Foods{% endblock %}
+
+{% block extra_head %}
+<style>
+    .review-item:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+        transform: translateY(-2px);
+        transition: all 0.3s ease;
+    }
+    
+    .review-item {
+        transition: all 0.3s ease;
+    }
+    
+    .all-reviews-list {
+        max-height: 800px;
+        overflow-y: auto;
+        padding-right: 10px;
+    }
+    
+    .all-reviews-list::-webkit-scrollbar {
+        width: 8px;
+    }
+    
+    .all-reviews-list::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+    
+    .all-reviews-list::-webkit-scrollbar-thumb {
+        background: var(--primary-color);
+        border-radius: 10px;
+    }
+    
+    .all-reviews-list::-webkit-scrollbar-thumb:hover {
+        background: #c2185b;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 30px;">
+    <div class="profile-header" style="background: white; padding: 30px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <h1 style="margin-bottom: 10px;">Welcome, {{ session.get('username', 'User') }}!</h1>
+        <p style="color: #6b7280;">Manage your orders, messages, and account</p>
+    </div>
+    
+    <div class="profile-tabs" style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e5e7eb;">
+        <a href="#orders" class="tab-link active" onclick="showTab('orders')" style="padding: 12px 24px; text-decoration: none; color: var(--text-color); border-bottom: 3px solid var(--primary-color);">
+            Orders
+        </a>
+        <a href="#messages" class="tab-link" onclick="showTab('messages')" style="padding: 12px 24px; text-decoration: none; color: var(--text-color);">
+            Messages
+        </a>
+        <a href="#reviews" class="tab-link" onclick="showTab('reviews')" style="padding: 12px 24px; text-decoration: none; color: var(--text-color);">
+            Write Review
+        </a>
+        <a href="#all-reviews" class="tab-link" onclick="showTab('all-reviews')" style="padding: 12px 24px; text-decoration: none; color: var(--text-color);">
+            All Reviews
+        </a>
+        <a href="#creations" class="tab-link" onclick="showTab('creations')" style="padding: 12px 24px; text-decoration: none; color: var(--text-color);">
+            Upload & Win
+        </a>
+    </div>
+    
+    <!-- Orders Tab -->
+    <div id="orders-tab" class="tab-content">
+        <div class="card" style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <h2 style="margin-bottom: 20px;">My Orders</h2>
+            
+            {% if orders %}
+            <div class="orders-list">
+                {% for order in orders %}
+                <div class="order-item" style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
+                        <div>
+                            <h3 style="margin: 0 0 5px 0;">{{ order.get('product_title', 'N/A') }}</h3>
+                            <p style="margin: 0; color: #6b7280; font-size: 14px;">Order #{{ order.get('order_number', 'N/A') }}</p>
+                            <p style="margin: 5px 0; color: #6b7280; font-size: 14px;">Date: {{ order.get('order_date', '')[:10] if order.get('order_date') else 'N/A' }}</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <span class="badge" style="padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; 
+                                background: {% if order.get('status') == 'completed' %}#d1fae5{% elif order.get('status') == 'pending' %}#fef3c7{% else %}#fee2e2{% endif %};
+                                color: {% if order.get('status') == 'completed' %}#065f46{% elif order.get('status') == 'pending' %}#92400e{% else %}#991b1b{% endif %};">
+                                {{ order.get('status', 'pending')|upper }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; padding-top: 15px; border-top: 1px solid #e5e7eb;">
+                        <div>
+                            <p style="margin: 0; font-size: 14px;">Quantity: {{ order.get('quantity', 1) }}</p>
+                            <p style="margin: 5px 0 0 0; font-size: 18px; font-weight: 600; color: var(--primary-color);">
+                                ₹{{ "%.2f"|format(order.get('final_price', 0)) }}
+                            </p>
+                        </div>
+                        {% if not order.get('refund_requested') %}
+                        <a href="{{ url_for('user_refund_request', order_number=order.get('order_number')) }}" 
+                           class="btn-refund" style="padding: 8px 16px; background: #fee2e2; color: #991b1b; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 500;">
+                            Request Refund
+                        </a>
+                        {% else %}
+                        <span style="padding: 8px 16px; background: #fef3c7; color: #92400e; border-radius: 6px; font-size: 14px;">
+                            Refund Requested
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="text-align: center; color: #6b7280; padding: 40px;">No orders yet. Start shopping!</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Messages Tab -->
+    <div id="messages-tab" class="tab-content" style="display: none;">
+        <div class="card" style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <h2 style="margin-bottom: 20px;">Messages</h2>
+            
+            {% if messages %}
+            <div class="messages-list">
+                {% for msg in messages %}
+                <div class="message-item" style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 15px; {% if not msg.get('is_read') %}background: #f0f4ff;{% endif %}">
+                    <h3 style="margin: 0 0 10px 0; font-size: 16px;">{{ msg.get('title', 'N/A') }}</h3>
+                    <p style="margin: 0 0 10px 0; color: #6b7280;">{{ msg.get('message', '') }}</p>
+                    <small style="color: #9ca3af;">{{ msg.get('created_at', '')[:19] if msg.get('created_at') else 'N/A' }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="text-align: center; color: #6b7280; padding: 40px;">No messages</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Reviews Tab -->
+    <div id="reviews-tab" class="tab-content" style="display: none;">
+        <div class="card" style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <h2 style="margin-bottom: 20px;">Write Product Review</h2>
+            
+            {% if orders %}
+            <form method="POST" action="{{ url_for('submit_review') }}" style="max-width: 600px;">
+                <div style="margin-bottom: 20px;">
+                    <label for="order_number" style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color);">
+                        Select Order:
+                    </label>
+                    <select name="order_number" id="order_number" required style="width: 100%; padding: 10px; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 14px;">
+                        <option value="">-- Select an order --</option>
+                        {% for order in orders %}
+                        <option value="{{ order.get('order_number') }}" data-product-sku="{{ order.get('product_sku') }}" data-product-title="{{ order.get('product_title') }}">
+                            Order #{{ order.get('order_number') }} - {{ order.get('product_title', 'N/A') }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <input type="hidden" name="product_sku" id="product_sku" value="">
+                <input type="hidden" name="product_title" id="product_title" value="">
+                
+                <div style="margin-bottom: 20px;">
+                    <label for="rating" style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color);">
+                        Rating:
+                    </label>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="range" name="rating" id="rating" min="1" max="5" value="5" required 
+                               style="flex: 1;"
+                               oninput="updateRatingDisplay(this.value)">
+                        <span id="rating-display" style="font-size: 18px; font-weight: 600; color: var(--primary-color); min-width: 60px;">
+                            5 ⭐
+                        </span>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <label for="review_text" style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color);">
+                        Your Review:
+                    </label>
+                    <textarea name="review_text" id="review_text" required 
+                              rows="6" 
+                              placeholder="Share your experience with this product..."
+                              style="width: 100%; padding: 12px; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical;"></textarea>
+                </div>
+                
+                <div style="margin-top: 25px;">
+                    <button type="submit" style="padding: 14px 32px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.15); width: 100%; max-width: 300px; display: block; margin: 0 auto;">
+                        <i class="fas fa-paper-plane"></i> Submit Review
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <p style="text-align: center; color: #6b7280; padding: 40px;">You need to place an order first before writing a review.</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- All Reviews Tab -->
+    <div id="all-reviews-tab" class="tab-content" style="display: none;">
+        <div class="card" style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <h2 style="margin-bottom: 25px; color: var(--text-dark);">All Product Reviews</h2>
+            
+            {% if all_reviews %}
+            <div class="all-reviews-list" style="display: flex; flex-direction: column; gap: 20px;">
+                {% for review in all_reviews %}
+                <div class="review-item" style="border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; background: #fafafa; transition: box-shadow 0.3s;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
+                        <div style="flex: 1;">
+                            <h3 style="margin: 0 0 8px 0; font-size: 18px; font-weight: 600; color: var(--text-dark);">
+                                {{ review.get('product_title', 'N/A') }}
+                            </h3>
+                            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+                                <div style="display: flex; align-items: center; gap: 5px;">
+                                    <span style="font-weight: 600; color: var(--text-dark);">Rating:</span>
+                                    <div style="display: flex; align-items: center; gap: 3px;">
+                                        {% for i in range(5) %}
+                                        {% if i < review.get('rating', 5) %}
+                                        <span style="color: #fbbf24; font-size: 18px;">★</span>
+                                        {% else %}
+                                        <span style="color: #d1d5db; font-size: 18px;">★</span>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <span style="font-weight: 600; color: var(--text-dark); margin-left: 5px;">
+                                        {{ review.get('rating', 5) }}.0
+                                    </span>
+                                </div>
+                                <span style="color: #6b7280; font-size: 14px;">
+                                    by <strong>{{ review.get('username', 'Anonymous') }}</strong>
+                                </span>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <small style="color: #9ca3af; font-size: 13px;">
+                                {{ review.get('created_at', '')[:10] if review.get('created_at') else 'N/A' }}
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <div class="review-text" style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid var(--primary-color); margin-bottom: 15px;">
+                        <p style="margin: 0; line-height: 1.6; color: var(--text-color); font-size: 15px;">
+                            {{ review.get('review_text', 'No review text provided.') }}
+                        </p>
+                    </div>
+                    
+                    {% if review.get('admin_response') %}
+                    <div class="admin-response" style="background: #eff6ff; padding: 15px; border-radius: 8px; border-left: 4px solid #3b82f6; margin-top: 10px;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <i class="fas fa-shield-alt" style="color: #3b82f6;"></i>
+                            <strong style="color: #1e40af; font-size: 14px;">Admin Response:</strong>
+                        </div>
+                        <p style="margin: 0; color: #1e3a8a; font-size: 14px; line-height: 1.5;">
+                            {{ review.get('admin_response') }}
+                        </p>
+                    </div>
+                    {% endif %}
+                    
+                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 15px; padding-top: 15px; border-top: 1px solid #e5e7eb;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-check-circle" style="color: #10b981; font-size: 14px;"></i>
+                            <span style="color: #6b7280; font-size: 13px; font-weight: 500;">Verified Purchase</span>
+                        </div>
+                        {% if review.get('order_number') %}
+                        <span style="color: #9ca3af; font-size: 12px;">•</span>
+                        <span style="color: #6b7280; font-size: 13px;">Order #{{ review.get('order_number') }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 60px 20px;">
+                <i class="fas fa-star" style="font-size: 64px; color: #d1d5db; margin-bottom: 20px;"></i>
+                <h3 style="color: #6b7280; margin-bottom: 10px;">No Reviews Yet</h3>
+                <p style="color: #9ca3af;">Be the first to review our products!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Upload & Win Tab -->
+    <div id="creations-tab" class="tab-content" style="display: none;">
+        <div class="card" style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <div style="display:flex;flex-direction:column;gap:18px;margin-bottom:25px;">
+                <div>
+                    <h2 style="margin-bottom:10px;">Upload & Win Discount Codes</h2>
+                    <p style="color:#6b7280;">Share your Instagram reel or YouTube short using Mavee products and unlock exclusive coupons for your next bake.</p>
+                </div>
+                <ol style="margin-left:18px;color:#4b5563;font-size:14px;line-height:1.6;">
+                    <li>Record a reel/short using any Mavee premix, dust powder, or dessert kit.</li>
+                    <li>Keep the post public, tag <strong>@MaveeFoods</strong>, and mention the product you used.</li>
+                    <li>Drop the link below. Once approved, you’ll get a discount code via Messages.</li>
+                </ol>
+            </div>
+            
+            <form method="POST" action="{{ url_for('upload_creation') }}" style="display:flex;flex-direction:column;gap:20px;">
+                <div>
+                    <p style="font-weight:600;margin-bottom:10px;">Choose platform</p>
+                    <div style="display:flex;gap:15px;flex-wrap:wrap;">
+                        <label class="platform-option">
+                            <input type="radio" name="platform" value="instagram" required>
+                            <span><i class="fab fa-instagram"></i> Instagram Reel</span>
+                        </label>
+                        <label class="platform-option">
+                            <input type="radio" name="platform" value="youtube" required>
+                            <span><i class="fab fa-youtube"></i> YouTube Short</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div>
+                    <label style="display:block;font-weight:600;margin-bottom:6px;">Public link</label>
+                    <input type="text" name="content_url" placeholder="https://www.instagram.com/reel/..." required
+                           style="width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
+                    <small style="color:#9ca3af;">Include the full link (https://...) and ensure the post is public.</small>
+                </div>
+                
+                <div>
+                    <label style="display:block;font-weight:600;margin-bottom:6px;">Caption / recipe notes (optional)</label>
+                    <textarea name="caption" rows="4" placeholder="Mention the product, flavours, or steps…" 
+                              style="width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:8px;"></textarea>
+                </div>
+                
+                <button type="submit" style="align-self:flex-start;padding:12px 32px;border:none;border-radius:999px;background:var(--primary-color);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 10px 20px rgba(233,30,99,0.25);">
+                    <i class="fas fa-upload"></i> Submit for review
+                </button>
+            </form>
+            
+            <hr style="margin:30px 0;border:none;border-top:1px solid #f3f4f6;">
+            
+            <div>
+                <h3 style="margin-bottom:15px;">My submissions</h3>
+                {% if creations %}
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    {% for creation in creations %}
+                    <div style="border:1px solid #e5e7eb;border-radius:10px;padding:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                        <div>
+                            <p style="margin:0 0 6px 0;font-weight:600;text-transform:capitalize;">
+                                <i class="fab fa-{% if creation.platform == 'instagram' %}instagram{% else %}youtube{% endif %}" style="margin-right:6px;"></i>
+                                {{ creation.platform }} upload
+                            </p>
+                            <a href="{{ creation.url }}" target="_blank" rel="noopener" style="font-size:14px;color:var(--primary-color);text-decoration:none;">
+                                {{ creation.url }}
+                            </a>
+                            {% if creation.caption %}
+                            <p style="margin:6px 0 0 0;color:#6b7280;font-size:13px;">{{ creation.caption }}</p>
+                            {% endif %}
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="status-chip status-{{ creation.status|lower }}">{{ creation.status|title }}</span>
+                            <div style="color:#9ca3af;font-size:12px;margin-top:6px;">
+                                {{ creation.submitted_at[:10] if creation.submitted_at else '' }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="color:#6b7280;">No uploads yet. Share your first reel and win coupons!</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showTab(tabName) {
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.style.display = 'none';
+    });
+    
+    document.querySelectorAll('.tab-link').forEach(link => {
+        link.classList.remove('active');
+        link.style.borderBottom = 'none';
+    });
+    
+    const targetTab = document.getElementById(tabName + '-tab');
+    if (targetTab) {
+        targetTab.style.display = 'block';
+    }
+    
+    const targetLink = document.querySelector(`.tab-link[href="#${tabName}"]`);
+    if (targetLink) {
+        targetLink.classList.add('active');
+        targetLink.style.borderBottom = '3px solid var(--primary-color)';
+    }
+    
+    if (window.location.hash !== `#${tabName}`) {
+        history.replaceState(null, '', `#${tabName}`);
+    }
+}
+
+function updateRatingDisplay(value) {
+    const display = document.getElementById('rating-display');
+    display.textContent = value + ' ⭐';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const initialHash = window.location.hash ? window.location.hash.substring(1) : 'orders';
+    const hasTab = document.getElementById(initialHash + '-tab');
+    showTab(hasTab ? initialHash : 'orders');
+    
+    const orderSelect = document.getElementById('order_number');
+    if (orderSelect) {
+        orderSelect.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            if (selectedOption.value) {
+                document.getElementById('product_sku').value = selectedOption.dataset.productSku || '';
+                document.getElementById('product_title').value = selectedOption.dataset.productTitle || '';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+
+

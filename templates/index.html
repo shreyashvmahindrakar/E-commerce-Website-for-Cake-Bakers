@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Bakery Store{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <h1>Fresh Baked Delights</h1>
+        <p>Indulge in our handcrafted cakes, pastries, and desserts made with love</p>
+        <a href="{{ url_for('products') }}" class="btn btn-primary">Shop Now</a>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="categories-section">
+    <div class="container">
+        <h2 class="section-title">Shop by Category</h2>
+        <div class="categories-grid">
+            {% for category in categories %}
+            <a href="{{ url_for('products', category=category.id) }}" class="category-card">
+                {% if category.image %}
+                <img src="{{ url_for('static', filename='uploads/' + category.image) }}" alt="{{ category.name }}">
+                {% else %}
+                <div class="category-placeholder">
+                    <i class="fas fa-birthday-cake"></i>
+                </div>
+                {% endif %}
+                <h3>{{ category.name }}</h3>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Products -->
+<section class="featured-section">
+    <div class="container">
+        <h2 class="section-title">Bestsellers</h2>
+        <div class="products-grid">
+            {% for product in featured_products %}
+            <div class="product-card">
+                {% if product.image %}
+                <img src="{{ url_for('static', filename='uploads/' + product.image) }}" alt="{{ product.name }}">
+                {% else %}
+                <div class="product-placeholder">
+                    <i class="fas fa-birthday-cake"></i>
+                </div>
+                {% endif %}
+                {% if product.discount_price %}
+                <span class="discount-badge">{{ ((product.price - product.discount_price) / product.price * 100) | round }}% OFF</span>
+                {% endif %}
+                <div class="product-info">
+                    <h3>{{ product.name }}</h3>
+                    <div class="product-rating">
+                        <i class="fas fa-star"></i>
+                        <span>{{ "%.1f"|format(product.rating) if product.rating else "4.9" }} ({{ product.review_count }} reviews)</span>
+                    </div>
+                    <div class="product-price">
+                        {% if product.discount_price %}
+                        <span class="price-old">₹{{ "%.0f"|format(product.price) }}</span>
+                        <span class="price-new">₹{{ "%.0f"|format(product.discount_price) }}</span>
+                        {% else %}
+                        <span class="price-new">₹{{ "%.0f"|format(product.price) }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="product-actions">
+                        <a href="{{ url_for('product_detail', slug=product.slug) }}" class="btn btn-outline">View Details</a>
+                        <button class="btn btn-primary add-to-cart-btn" data-product-id="{{ product.id }}">
+                            <i class="fas fa-shopping-cart"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section">
+    <div class="container">
+        <div class="features-grid">
+            <div class="feature-item">
+                <i class="fas fa-shipping-fast"></i>
+                <h3>Fast Delivery</h3>
+                <p>Same day delivery available</p>
+            </div>
+            <div class="feature-item">
+                <i class="fas fa-certificate"></i>
+                <h3>Fresh Baked</h3>
+                <p>Made fresh daily with quality ingredients</p>
+            </div>
+            <div class="feature-item">
+                <i class="fas fa-heart"></i>
+                <h3>Made with Love</h3>
+                <p>Every product crafted with care</p>
+            </div>
+            <div class="feature-item">
+                <i class="fas fa-shield-alt"></i>
+                <h3>Quality Assured</h3>
+                <p>FSSAI certified bakery</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Update cart count on page load
+    updateCartCount();
+</script>
+{% endblock %}
+
+

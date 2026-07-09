@@ -1,0 +1,290 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Refund Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Refund Requests</h2>
+    <p>Manage product refund requests</p>
+</div>
+
+{% if refunds %}
+<div class="refunds-list">
+    {% for refund in refunds %}
+    <div class="refund-card" style="background: white; border-radius: 12px; padding: 25px; margin-bottom: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <div class="refund-header" style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid var(--border-color);">
+            <div>
+                <h3 style="margin: 0 0 10px 0;">{{ refund.get('product_title', 'N/A') }}</h3>
+                <p style="margin: 5px 0; color: var(--text-light);">
+                    <strong>Order #:</strong> {{ refund.get('order_number', 'N/A') }}
+                </p>
+                <p style="margin: 5px 0; color: var(--text-light);">
+                    <strong>Customer:</strong> {{ refund.get('full_name') or refund.get('username', 'N/A') }} ({{ refund.get('email', 'N/A') }})
+                </p>
+                <p style="margin: 5px 0; color: var(--text-light);">
+                    <strong>Status:</strong> 
+                    <span class="badge {% if refund.get('status') == 'approved' %}badge-success{% elif refund.get('status') == 'rejected' %}badge-warning{% else %}badge-secondary{% endif %}">
+                        {{ refund.get('status', 'pending')|upper }}
+                    </span>
+                </p>
+            </div>
+            <div style="text-align: right;">
+                <small style="color: var(--text-light);">{{ refund.get('created_at', '')[:19] if refund.get('created_at') else 'N/A' }}</small>
+            </div>
+        </div>
+        
+        <div class="refund-details" style="margin-bottom: 20px;">
+            <h4 style="margin-bottom: 10px;">Reason for Refund:</h4>
+            <p style="background: #f9fafb; padding: 15px; border-radius: 6px; margin: 0;">{{ refund.get('reason', 'N/A') }}</p>
+        </div>
+        
+        <!-- Image Comparison Section -->
+        <div class="image-comparison-section" style="margin-bottom: 20px;">
+            <h3 style="margin-bottom: 20px; text-align: center; color: var(--primary-color);">
+                <i class="fas fa-images"></i> Product Image Comparison
+            </h3>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <!-- Delivery Images Section (Before Handover) -->
+                <div class="delivery-images-section" style="border: 2px solid #10b981; border-radius: 12px; padding: 20px; background: #f0fdf4;">
+                    <h4 style="margin: 0 0 15px 0; color: #065f46; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-truck"></i> Delivery Images (Before Handover)
+                    </h4>
+                    <p style="margin: 0 0 15px 0; color: #6b7280; font-size: 13px;">
+                        Images taken by delivery boy before handover
+                    </p>
+                    
+                    {% if refund.get('delivery_images') %}
+                    <div class="images-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px;">
+                        {% for img_url in refund.get('delivery_images', '').split(',') %}
+                            {% if img_url.strip() %}
+                            <div class="image-item" style="border: 2px solid #10b981; border-radius: 8px; overflow: hidden; position: relative;">
+                                {% set img_path = img_url.strip() %}
+                                {# Handle different URL formats #}
+                                {% if img_path.startswith('/static/') %}
+                                    {% set img_path = img_path.replace('/static/', '/static_mavee/') %}
+                                {% elif not img_path.startswith('http') and not img_path.startswith('/static_mavee/') %}
+                                    {% if img_path.startswith('uploads/') %}
+                                        {% set img_path = '/static_mavee/' + img_path %}
+                                    {% else %}
+                                        {% set img_path = '/static_mavee/uploads/refunds/delivery/' + img_path %}
+                                    {% endif %}
+                                {% endif %}
+                                <img src="{{ img_path }}" alt="Delivery Image" 
+                                     style="width: 100%; height: 120px; object-fit: cover; cursor: pointer;"
+                                     onclick="window.open('{{ img_path }}', '_blank')">
+                                <div style="position: absolute; top: 5px; right: 5px; background: #10b981; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">
+                                    GOOD
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div style="padding: 30px; text-align: center; background: white; border-radius: 8px; border: 2px dashed #d1d5db;">
+                        <i class="fas fa-image" style="font-size: 32px; color: #d1d5db; margin-bottom: 10px;"></i>
+                        <p style="margin: 0; color: #6b7280; font-size: 14px;">No delivery images added yet</p>
+                        <button type="button" onclick="showAddDeliveryImages({{ refund.get('id') }})" 
+                                style="margin-top: 10px; padding: 8px 16px; background: #10b981; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px;">
+                            Add Delivery Images
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Current State Image Section (User Uploaded) -->
+                <div class="current-images-section" style="border: 2px solid #ef4444; border-radius: 12px; padding: 20px; background: #fef2f2;">
+                    <h4 style="margin: 0 0 15px 0; color: #991b1b; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-camera"></i> Current State (User Uploaded)
+                    </h4>
+                    <p style="margin: 0 0 15px 0; color: #6b7280; font-size: 13px;">
+                        Image uploaded by customer showing current product state
+                    </p>
+                    
+                    {% if refund.get('current_images') %}
+                    <div class="images-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px;">
+                        {% for img_url in refund.get('current_images', '').split(',') %}
+                            {% if img_url.strip() %}
+                            <div class="image-item" style="border: 2px solid #ef4444; border-radius: 8px; overflow: hidden; position: relative;">
+                                {% set img_path = img_url.strip() %}
+                                {# Handle different URL formats #}
+                                {% if img_path.startswith('/static/') %}
+                                    {% set img_path = img_path.replace('/static/', '/static_mavee/') %}
+                                {% elif not img_path.startswith('http') and not img_path.startswith('/static_mavee/') %}
+                                    {% if img_path.startswith('uploads/') %}
+                                        {% set img_path = '/static_mavee/' + img_path %}
+                                    {% else %}
+                                        {% set img_path = '/static_mavee/uploads/refunds/' + img_path %}
+                                    {% endif %}
+                                {% endif %}
+                                <img src="{{ img_path }}" alt="Current State Image" 
+                                     style="width: 100%; height: 120px; object-fit: cover; cursor: pointer;"
+                                     onclick="window.open('{{ img_path }}', '_blank')">
+                                <div style="position: absolute; top: 5px; right: 5px; background: #ef4444; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">
+                                    CURRENT
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div style="padding: 30px; text-align: center; background: white; border-radius: 8px; border: 2px dashed #d1d5db;">
+                        <i class="fas fa-image" style="font-size: 32px; color: #d1d5db; margin-bottom: 10px;"></i>
+                        <p style="margin: 0; color: #6b7280; font-size: 14px;">No image uploaded by user</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Add Delivery Images Form (Hidden by default) -->
+        <div id="add-delivery-images-{{ refund.get('id') }}" style="display: none; margin-top: 20px; padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px solid var(--border-color);">
+            <h4 style="margin: 0 0 15px 0;">Add Delivery Images</h4>
+            <form method="POST" action="{{ url_for('admin_add_delivery_images', request_id=refund.get('id')) }}" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="delivery_images" style="display: block; margin-bottom: 8px; font-weight: 500;">Select Delivery Images *</label>
+                    <input type="file" id="delivery_images" name="delivery_images" multiple accept="image/*" required
+                           class="form-input" style="width: 100%; padding: 12px; border: 2px solid var(--border-color); border-radius: 6px;"
+                           onchange="previewDeliveryImages(this)">
+                    <small style="color: var(--text-light); display: block; margin-top: 5px;">Select one or more images taken by delivery boy before handover (JPG, PNG, etc.)</small>
+                    
+                    <!-- Preview area -->
+                    <div id="delivery-preview-{{ refund.get('id') }}" style="margin-top: 15px; display: none;">
+                        <p style="font-weight: 500; margin-bottom: 10px;">Selected Images:</p>
+                        <div id="delivery-preview-grid-{{ refund.get('id') }}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px;"></div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button type="submit" class="btn-action" style="flex: 1; background: var(--success-color);">
+                        <i class="fas fa-save"></i> Upload Images
+                    </button>
+                    <button type="button" class="btn-action" style="flex: 1; background: var(--text-light);" onclick="hideAddDeliveryImages({{ refund.get('id') }});">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Admin Response -->
+        {% if refund.get('admin_response') %}
+        <div class="admin-response" style="background: #fef3c7; padding: 15px; border-radius: 6px; margin-bottom: 20px; border-left: 4px solid var(--warning-color);">
+            <strong>Admin Response:</strong> {{ refund.get('admin_response', '') }}
+        </div>
+        {% endif %}
+        
+        <!-- Action Buttons -->
+        {% if refund.get('status') == 'pending' %}
+        <div class="refund-actions" style="display: flex; gap: 15px;">
+            <form method="POST" action="{{ url_for('admin_approve_refund', request_id=refund.get('id')) }}" style="flex: 1;">
+                <button type="submit" class="btn-action" style="width: 100%; background: var(--success-color);">
+                    <i class="fas fa-check"></i> Approve Refund
+                </button>
+            </form>
+            
+            <form method="POST" action="{{ url_for('admin_reject_refund', request_id=refund.get('id')) }}" style="flex: 1;" onsubmit="return showRejectForm(this, event);">
+                <button type="button" class="btn-action" style="width: 100%; background: var(--error-color);" onclick="showRejectForm(this);">
+                    <i class="fas fa-times"></i> Reject Refund
+                </button>
+            </form>
+        </div>
+        
+        <!-- Reject Form (Hidden by default) -->
+        <div id="reject-form-{{ refund.get('id') }}" style="display: none; margin-top: 15px; padding: 20px; background: #fee2e2; border-radius: 8px;">
+            <form method="POST" action="{{ url_for('admin_reject_refund', request_id=refund.get('id')) }}">
+                <div class="form-group">
+                    <label for="rejection_reason" style="display: block; margin-bottom: 8px; font-weight: 500;">Rejection Reason *</label>
+                    <textarea id="rejection_reason" name="rejection_reason" required rows="3" 
+                              class="form-input" style="width: 100%; padding: 12px; border: 2px solid #dc2626; border-radius: 6px;"
+                              placeholder="Enter reason for rejection..."></textarea>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <button type="submit" class="btn-action" style="flex: 1; background: var(--error-color);">
+                        Confirm Rejection
+                    </button>
+                    <button type="button" class="btn-action" style="flex: 1; background: var(--text-light);" onclick="hideRejectForm({{ refund.get('id') }});">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card" style="background: white; padding: 40px; border-radius: 12px; text-align: center;">
+    <p style="color: var(--text-light);">No refund requests found</p>
+</div>
+{% endif %}
+
+<script>
+function showRejectForm(button) {
+    const refundCard = button.closest('.refund-card');
+    const formId = refundCard.querySelector('[id^="reject-form-"]').id;
+    const form = document.getElementById(formId);
+    form.style.display = 'block';
+}
+
+function hideRejectForm(requestId) {
+    const form = document.getElementById('reject-form-' + requestId);
+    if (form) {
+        form.style.display = 'none';
+    }
+}
+
+function hideAddDeliveryImages(requestId) {
+    const form = document.getElementById('add-delivery-images-' + requestId);
+    if (form) {
+        form.style.display = 'none';
+    }
+    // Reset file input
+    const fileInput = form.querySelector('input[type="file"]');
+    if (fileInput) {
+        fileInput.value = '';
+    }
+    // Clear preview
+    const preview = document.getElementById('delivery-preview-' + requestId);
+    if (preview) {
+        preview.style.display = 'none';
+        const grid = document.getElementById('delivery-preview-grid-' + requestId);
+        if (grid) {
+            grid.innerHTML = '';
+        }
+    }
+}
+
+function previewDeliveryImages(input) {
+    const requestId = input.closest('[id^="add-delivery-images-"]').id.split('-').pop();
+    const preview = document.getElementById('delivery-preview-' + requestId);
+    const grid = document.getElementById('delivery-preview-grid-' + requestId);
+    
+    if (input.files && input.files.length > 0) {
+        preview.style.display = 'block';
+        grid.innerHTML = '';
+        
+        Array.from(input.files).forEach((file, index) => {
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imgDiv = document.createElement('div');
+                    imgDiv.style.cssText = 'border: 2px solid var(--border-color); border-radius: 6px; overflow: hidden; position: relative;';
+                    imgDiv.innerHTML = `
+                        <img src="${e.target.result}" alt="Preview ${index + 1}" 
+                             style="width: 100%; height: 100px; object-fit: cover; display: block;">
+                        <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.7); color: white; padding: 4px; font-size: 10px; text-align: center;">
+                            ${file.name}
+                        </div>
+                    `;
+                    grid.appendChild(imgDiv);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    } else {
+        preview.style.display = 'none';
+        grid.innerHTML = '';
+    }
+}
+</script>
+{% endblock %}
+

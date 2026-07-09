@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}User Login - Mavee Foods{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 500px; margin: 50px auto;">
+    <div class="login-box" style="background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        <h2 style="text-align: center; margin-bottom: 30px; color: var(--primary-color);">User Login</h2>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" style="padding: 12px; margin-bottom: 20px; border-radius: 6px; background: {% if category == 'error' %}#fee2e2{% else %}#d1fae5{% endif %}; color: {% if category == 'error' %}#991b1b{% else %}#065f46{% endif %};">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <form method="POST" action="{{ url_for('user_login') }}">
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="username" style="display: block; margin-bottom: 8px; font-weight: 500;">Username</label>
+                <input type="text" id="username" name="username" required 
+                       class="form-input" style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 6px;">
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="password" style="display: block; margin-bottom: 8px; font-weight: 500;">Password</label>
+                <input type="password" id="password" name="password" required 
+                       class="form-input" style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 6px;">
+            </div>
+            
+            <button type="submit" class="btn-primary" style="width: 100%; padding: 14px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.15); transition: background 0.3s, transform 0.2s;">
+                <i class="fas fa-sign-in-alt"></i> Login
+            </button>
+        </form>
+        
+        <p style="text-align: center; margin-top: 20px; color: #6b7280;">
+            Don't have an account? <a href="{{ url_for('user_register') }}" style="color: var(--primary-color);">Register here</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+

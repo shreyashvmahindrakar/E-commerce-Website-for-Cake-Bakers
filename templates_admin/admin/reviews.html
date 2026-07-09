@@ -1,0 +1,113 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Product Reviews{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Product Reviews</h2>
+    <p>Manage product reviews submitted by users</p>
+    
+    <div style="margin-top: 20px; display: flex; gap: 10px;">
+        <a href="{{ url_for('admin_reviews') }}?status=all" 
+           class="btn {% if status_filter == 'all' %}btn-primary{% else %}btn-secondary{% endif %}"
+           style="padding: 8px 16px; text-decoration: none; border-radius: 6px;">
+            All Reviews
+        </a>
+        <a href="{{ url_for('admin_reviews') }}?status=pending" 
+           class="btn {% if status_filter == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}"
+           style="padding: 8px 16px; text-decoration: none; border-radius: 6px;">
+            Pending
+        </a>
+        <a href="{{ url_for('admin_reviews') }}?status=approved" 
+           class="btn {% if status_filter == 'approved' %}btn-primary{% else %}btn-secondary{% endif %}"
+           style="padding: 8px 16px; text-decoration: none; border-radius: 6px;">
+            Approved
+        </a>
+        <a href="{{ url_for('admin_reviews') }}?status=rejected" 
+           class="btn {% if status_filter == 'rejected' %}btn-primary{% else %}btn-secondary{% endif %}"
+           style="padding: 8px 16px; text-decoration: none; border-radius: 6px;">
+            Rejected
+        </a>
+    </div>
+</div>
+
+{% if reviews %}
+<div class="reviews-list">
+    {% for review in reviews %}
+    <div class="review-card" style="background: white; border-radius: 12px; padding: 25px; margin-bottom: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <div class="review-header" style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e5e7eb;">
+            <div>
+                <h3 style="margin: 0 0 10px 0;">{{ review.get('product_title', 'N/A') }}</h3>
+                <p style="margin: 5px 0; color: #6b7280;">
+                    <strong>Order #:</strong> {{ review.get('order_number', 'N/A') }}
+                </p>
+                <p style="margin: 5px 0; color: #6b7280;">
+                    <strong>Customer:</strong> {{ review.get('username', 'N/A') }} ({{ review.get('email', 'N/A') }})
+                </p>
+                <p style="margin: 5px 0; color: #6b7280;">
+                    <strong>Rating:</strong> 
+                    <span style="color: #fbbf24;">
+                        {% for i in range(review.get('rating', 5)) %}⭐{% endfor %}
+                    </span>
+                    ({{ review.get('rating', 5) }}/5)
+                </p>
+                <p style="margin: 5px 0; color: #6b7280;">
+                    <strong>Status:</strong> 
+                    <span class="badge {% if review.get('status') == 'approved' %}badge-success{% elif review.get('status') == 'rejected' %}badge-warning{% else %}badge-secondary{% endif %}" 
+                          style="padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;
+                                 {% if review.get('status') == 'approved' %}background: #d1fae5; color: #065f46;
+                                 {% elif review.get('status') == 'rejected' %}background: #fee2e2; color: #991b1b;
+                                 {% else %}background: #fef3c7; color: #92400e;{% endif %}">
+                        {{ review.get('status', 'pending')|upper }}
+                    </span>
+                </p>
+            </div>
+            <div style="text-align: right;">
+                <small style="color: #9ca3af;">{{ review.get('created_at', '')[:19] if review.get('created_at') else 'N/A' }}</small>
+            </div>
+        </div>
+        
+        <div class="review-content" style="margin-bottom: 20px;">
+            <h4 style="margin-bottom: 10px;">Review:</h4>
+            <p style="background: #f9fafb; padding: 15px; border-radius: 6px; margin: 0; line-height: 1.6;">{{ review.get('review_text', 'N/A') }}</p>
+        </div>
+        
+        {% if review.get('admin_response') %}
+        <div class="admin-response" style="margin-bottom: 20px; padding: 15px; background: #eff6ff; border-left: 4px solid #3b82f6; border-radius: 6px;">
+            <h4 style="margin: 0 0 10px 0; color: #1e40af;">Admin Response:</h4>
+            <p style="margin: 0; color: #1e3a8a;">{{ review.get('admin_response') }}</p>
+        </div>
+        {% endif %}
+        
+        {% if review.get('status') == 'pending' %}
+        <div class="review-actions" style="padding-top: 20px; border-top: 1px solid #e5e7eb;">
+            <form method="POST" action="{{ url_for('admin_reply_review', review_id=review.get('id')) }}" style="margin: 0;">
+                <div style="margin-bottom: 15px;">
+                    <label for="admin_response_{{ review.get('id') }}" style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-dark);">
+                        Reply to Review:
+                    </label>
+                    <textarea id="admin_response_{{ review.get('id') }}" 
+                              name="admin_response" 
+                              required
+                              rows="4"
+                              placeholder="Enter your reply to the customer..."
+                              style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical;"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 16px; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3); transition: all 0.3s;">
+                    <i class="fas fa-reply"></i> Reply
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div style="text-align: center; padding: 60px 20px; background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    <i class="fas fa-star" style="font-size: 64px; color: #d1d5db; margin-bottom: 20px;"></i>
+    <h3 style="color: #6b7280; margin-bottom: 10px;">No Reviews Found</h3>
+    <p style="color: #9ca3af;">No reviews match the selected filter.</p>
+</div>
+{% endif %}
+{% endblock %}
+

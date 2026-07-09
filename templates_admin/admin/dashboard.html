@@ -1,0 +1,82 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-stats">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-box"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.total_products }}</h3>
+            <p>Total Products</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-list"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.products_with_variations }}</h3>
+            <p>Products with Variations</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fas fa-tags"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.total_variations }}</h3>
+            <p>Total Variations</p>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <div class="section-header">
+        <h3>Recent Products</h3>
+        <a href="{{ url_for('admin_products') }}" class="btn-view-all">View All</a>
+    </div>
+    
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Variations</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in recent_products %}
+                <tr>
+                    <td><strong>{{ product.get('sku', 'N/A') }}</strong></td>
+                    <td>{{ product.get('title', 'N/A')[:60] }}{% if product.get('title', '')|length > 60 %}...{% endif %}</td>
+                    <td>{{ product.get('category', '').split(' > ')[-1] if product.get('category') else '-' }}</td>
+                    <td>
+                        <span class="badge {% if product.get('variations_count', 0) > 0 %}badge-success{% else %}badge-secondary{% endif %}">
+                            {{ product.get('variations_count', 0) }} options
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('admin_variations', sku=product.get('sku')) }}" class="btn-action">
+                            <i class="fas fa-edit"></i> Manage
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No products found</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

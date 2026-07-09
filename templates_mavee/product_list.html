@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - Mavee Foods{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1>{{ page_title }}</h1>
+        {% if search_query %}
+        <p class="search-info">Found {{ products|length }} product{{ 's' if products|length != 1 else '' }} for "{{ search_query }}"</p>
+        {% elif category_filter %}
+        <p class="category-info">Showing products in: {{ category_filter }}</p>
+        {% endif %}
+    </div>
+
+    <!-- Products Grid -->
+    {% if products and products|length > 0 %}
+    <div class="products-grid">
+        {% for product in products %}
+        <div class="product-card">
+            <a href="{{ url_for('product_detail', sku=product.sku) }}" class="product-link" style="text-decoration: none; color: inherit;">
+                <!-- Product Image -->
+                <div class="product-image-wrapper">
+                    {% if product.main_image %}
+                    <img src="{{ product.main_image }}" 
+                         alt="{{ product.title }}" 
+                         class="product-image"
+                         loading="lazy"
+                         onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\'height:220px;display:flex;align-items:center;justify-content:center;color:#999;\'><i class=\'fas fa-image\' style=\'font-size:48px;\'></i></div>';">
+                    {% else %}
+                    <div style="height:220px;display:flex;align-items:center;justify-content:center;color:#999;">
+                        <i class="fas fa-image" style="font-size:48px;"></i>
+                    </div>
+                    {% endif %}
+                    
+                    {% if product.mrp and product.sp and product.mrp > product.sp %}
+                    <span class="badge-offer">
+                        {{ ((product.mrp - product.sp) / product.mrp * 100)|round }}% OFF
+                    </span>
+                    {% endif %}
+                </div>
+
+                <!-- Product Info -->
+                <div class="product-info">
+                    {% if product.brand %}
+                    <div class="product-brand">{{ product.brand }}</div>
+                    {% endif %}
+                    
+                    <h3 class="product-title">{{ product.title }}</h3>
+                    
+                    {% if product.category %}
+                    <div class="product-category">{{ product.category.split(' > ')[-1] }}</div>
+                    {% endif %}
+
+                    <!-- Price -->
+                    <div class="product-price">
+                        {% if product.mrp and product.sp and product.mrp > product.sp %}
+                        <span class="price-mrp">₹{{ "%.0f"|format(product.mrp) }}</span>
+                        <span class="price-sp">₹{{ "%.0f"|format(product.sp) }}</span>
+                        <span class="price-discount">{{ ((product.mrp - product.sp) / product.mrp * 100)|round }}% off</span>
+                        {% elif product.sp %}
+                        <span class="price-sp">₹{{ "%.0f"|format(product.sp) }}</span>
+                        {% elif product.mrp %}
+                        <span class="price-sp">₹{{ "%.0f"|format(product.mrp) }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            <div style="padding: 0 18px 18px;">
+                <a href="{{ url_for('product_detail', sku=product.sku) }}" class="btn-primary">
+                    Order Now
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-products">
+        <p>No products found. Try a different search or category.</p>
+        {% if category_filter %}
+        <a href="{{ url_for('product_list') }}" class="btn-primary">View All Products</a>
+        {% else %}
+        <p style="margin-top: 10px; color: #666;">If you just imported products, make sure the database file exists and contains data.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
